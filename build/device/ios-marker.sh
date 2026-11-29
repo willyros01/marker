@@ -27,6 +27,9 @@ c = json.load(open('capacitor.config.json')); c.setdefault('ios', {})['webConten
 json.dump(c, open('capacitor.config.json', 'w'), indent=2)
 print('Marker iPhone LIVE copy: live Firebase and helper, Web Inspector on' if os.environ.get('LIVE') == '1' else 'Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on')
 PY
+if [ "$LIVE" != 1 ]; then
+  python3 "$ROOT/build/device/watch-test-copy.py" ios/App iphone
+fi
 npx cap copy ios > /tmp/mkcopy.log 2>&1 || { tail -20 /tmp/mkcopy.log; exit 1; }
 grep -q '"webContentsDebuggingEnabled": true' ios/App/App/capacitor.config.json || { echo "RESULT: Web Inspector not switched on in the test copy"; exit 1; }
 [ "$LIVE" = 1 ] || plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist

@@ -1,0 +1,56 @@
+name: Watch follows a card independently
+on:
+  push:
+    branches: [marker-120, main]
+    paths: [build/device/watch-follow.*, build/device/watch-test-copy.py, .github/workflows/watch-follow.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  watch:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: willyros01/scorecard
+          ref: v2
+          path: sc
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the Firebase emulator tools
+        run: |
+          npm install -g firebase-tools@15.31.0 > /dev/null 2>&1
+      - name: Start the Firebase emulators and the helper stand-in
+        run: |
+          cd sc/test/ops && cp ../../firestore.rules firestore.rules.copy
+          nohup firebase emulators:start --only firestore,auth --project demo-scorecard > /tmp/emulators.log 2>&1 &
+          for i in $(seq 1 60); do curl -s 127.0.0.1:8080 > /dev/null && curl -s 127.0.0.1:9099 > /dev/null && break; sleep 2; done
+          curl -s 127.0.0.1:9099 > /dev/null && echo "emulators up"
+          cd "$GITHUB_WORKSPACE" && PROJECT=demo-scorecard nohup node test/ui/caddie-server.mjs > /tmp/helper.log 2>&1 &
+          sleep 2; curl -s -X POST 127.0.0.1:8788/nothing && echo " (helper stand-in up)"
+      - name: Read and refresh the card on the Watch
+        run: |
+          set -o pipefail
+          bash build/device/watch-follow.sh 2>&1 | tee watch-follow.log
+      - name: Save the Watch report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-follow-report
+          path: |
+            out-watch-follow/*.png
+            out-watch-follow/*.txt
+            out-watch-follow/*.log
+            watch-follow.log
+          retention-days: 14

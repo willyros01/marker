@@ -359,7 +359,25 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
   must(true, "the caddie (in the browser) scores hole 1 and this phone shows it");
   if (KIND === "ios") {
     must(await d.js(`!!document.querySelector('[data-act="watch-mine"]')`), "the iPhone shows Send to my watch while the caddie scores");
-    report("    SKIPPED Watch transfer: Willy approved the existing standalone Watch simulator test for 1.2.0. Card transfer remains unverified.");
+    await d.js("window.__markerWatchSend = null; true");
+    await tap('[data-act="watch-mine"]');
+    await waitApp(/No Apple Watch is paired with this iPhone\./, 30000);
+    const sent = await d.js("window.__markerWatchSend");
+    must(sent && /^[1-9]\d{5}$/.test(sent.code), "the native WatchLink plugin receives a six-digit follow code");
+    must(sent.workerUrl === "http://127.0.0.1:8788", "the native WatchLink plugin receives the test helper address");
+    must(sent.course === "Wack Wack — East" && !!sent.apiKey, "the native WatchLink plugin receives the course and Firebase key");
+    await tap('[data-act="follow-start"]');
+    await waitApp(/\d{3}\s?\d{3}/, 30000);
+    const cardCode = (await d.js('document.querySelector(".bigcode").innerText')).replace(/\s/g, "");
+    must(sent.code === cardCode, "the native WatchLink code matches the card's follow code");
+    must(await d.js('!!document.querySelector(\'[data-act="watch-mine"]\')'), "Send to my watch is shown on the follow screen");
+    await d.js("window.__markerWatchSend = null; true");
+    await tap('[data-act="watch-mine"]');
+    await waitApp(/No Apple Watch is paired with this iPhone\./, 30000);
+    const followSend = await d.js("window.__markerWatchSend");
+    must(followSend.code === cardCode && followSend.workerUrl === sent.workerUrl, "the follow screen sends the same card and helper address");
+    snap("watch-unpaired-message");
+    await tap('[data-act="follow-back"]');
   }
   // The simulator's JavaScript bridge waits while a native confirmation is open.
   await d.js("window.confirm = () => true; true");
