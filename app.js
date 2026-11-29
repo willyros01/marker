@@ -187,10 +187,10 @@ function screenSignIn() {
   return `${top("Sign in", "With your Scorecard account")}
     <main class="body">${banner()}
       <p>Use the same email and password as The Scorecard.</p>
-      <label class="field"><span class="label">Email</span><input class="input" id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
+      <label class="field"><span class="label">Email</span><input class="input" id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(S.signinEmail || "")}"></label>
       <label class="field"><span class="label">Password</span><input class="input" id="password" type="password" autocomplete="current-password"></label>
       <button class="btn primary" data-act="sign-in" ${S.busy ? "disabled" : ""}>${S.busy ? "Signing in…" : "Sign in"}</button>
-      <button class="btn dashed" data-act="reset">Forgot the password? Send a reset email</button>
+      <button class="btn dashed" data-act="reset" ${S.busy ? "disabled" : ""}>${S.busy === "reset" ? "Sending…" : "Forgot the password? Send me an email"}</button>
     </main>
     <footer class="foot"><button class="btn" data-act="home">← Back</button></footer>`;
 }
@@ -503,7 +503,7 @@ const canAddLate = (c) => ownScorer(c) && c.state === "playing" && c.players.len
 function holeHeader(c, n) {
   const h = card.holeInfo(c, n);
   const pos = c.order.indexOf(n) + 1;
-  return `<header class="top"><div class="row"><div class="sub">${esc(c.course.name)} · ${esc(c.tee.name)} · hole ${pos} of ${c.order.length}</div>
+  return `<header class="top"><div class="row"><div class="sub">${esc(card.shortCourse(c.course.name))} · ${esc(c.tee.name)} · hole ${pos} of ${c.order.length}</div>
       <div class="row"><span class="pill">${c.caddieOf ? (c.caddieOf.sentAt && c.caddieOf.sentAt >= (c.caddieOf.changedAt || 0) ? "✓ Sent to the golfer" : "Saved · not sent yet") : "✓ Saved"}</span>${gameBtn(c)}<button class="pill light" data-act="menu">Menu</button></div></div>
     <div class="hole-title"><span class="big">Hole ${n}</span><span class="par">Par ${h.par}</span></div>
     <div class="hole-meta"><span>${h.yards ? `${h.yards} yards` : "Yards not known"}</span><span>${h.si ? `Handicap ${h.si}` : "No handicap number"}</span></div></header>`;
@@ -1323,6 +1323,7 @@ const actions = {
   async "sign-in"() {
     const email = document.getElementById("email").value;
     const password = document.getElementById("password").value;
+    S.signinEmail = email;   /* 1.2.0: the email stays in its box when the screen is redrawn */
     if (!email || !password) { S.error = "Type your email and password."; render(); return; }
     S.busy = "signin"; render();
     try { await db.signIn(email, password); S.busy = ""; S.flash = "Signed in."; go("start"); }
@@ -1330,9 +1331,17 @@ const actions = {
   },
   async reset() {
     const email = (document.getElementById("email") || {}).value;
+    S.signinEmail = email || "";   /* 1.2.0: the email stays in its box after the email is sent */
     if (!email) { S.error = "Type your email first, then tap this again."; render(); return; }
-    try { await db.sendReset(email); S.flash = `If ${email} has an account, a reset email is on its way.`; S.error = ""; render(); }
-    catch { S.error = "The reset email could not be sent. Check the signal and try again."; render(); }
+    S.busy = "reset"; render();
+    try {
+      const how = await db.sendReset(email);
+      const title = how === "firebase" ? "Sign in to The Scorecard" : "Choose a new password for The Scorecard";
+      S.busy = ""; S.error = "";
+      S.flash = `If ${email} has an account, an email is on its way. Open the email "${title}" and tap its button: The Scorecard opens and asks for your new password. Then sign in here with it.`;
+      render();
+    }
+    catch { S.busy = ""; S.error = "The email could not be sent. Check the signal and try again."; render(); }
   },
   async "sign-out"() { await db.signOut(); S.groups = []; S.golfers = {}; S.mine = null; mineAt = 0; S.flash = "Signed out."; go("start"); },
   async "play-anon"() {
@@ -1862,7 +1871,8 @@ const actions = {
         entry: (local.prefs().entry || "one"), game: k.game,
         players: k.players.map((p) => ({ name: p.name, golferId: p.golferId, assocId: p.assocId, groupName: "", index: (x.handicaps.find((h) => h.golferId === p.golferId) || {}).index ?? null })),
       });
-      c = { ...c, order: k.order.map(Number), players: c.players.map((p, i) => ({ ...p, scores: Object.fromEntries(Object.entries(k.players[i].scores).map(([n, v]) => [Number(n), v])) })) };
+      c = { ...c, order: k.order.map(Number), players: c.players.map((p, i) => ({ ...p, scores: Object.fromEntries(Object.entries(k.players[i].scores).map(([n, v]) => [Number(n), v])),
+        ...(card.fromMissed(k.order.map(Number), k.players[i].missed) ? { from: card.fromMissed(k.order.map(Number), k.players[i].missed) } : {}) })) };
       c = { ...c, state: "finished", correcting: { cardId: k.id, as: x.as, until: x.until } };
       local.saveCurrent(c);
       S.busy = ""; S.flash = ""; go("finish");
@@ -1936,7 +1946,8 @@ const actions = {
       entry: (local.prefs().entry || "one"), game: k.game,
       players: k.players.map((p) => ({ name: p.name, golferId: p.golferId, assocId: p.assocId, groupName: "", index: p.index })),
     });
-    c = { ...c, order: k.order.map(Number), players: c.players.map((p, i) => ({ ...p, scores: Object.fromEntries(Object.entries(k.players[i].scores).map(([n, v]) => [Number(n), v])) })) };
+    c = { ...c, order: k.order.map(Number), players: c.players.map((p, i) => ({ ...p, scores: Object.fromEntries(Object.entries(k.players[i].scores).map(([n, v]) => [Number(n), v])),
+        ...(card.fromMissed(k.order.map(Number), k.players[i].missed) ? { from: card.fromMissed(k.order.map(Number), k.players[i].missed) } : {}) })) };
     c = { ...c, state: "finished", repostOf: x.cardId };
     local.saveCurrent(c);
     go("finish");

@@ -1,0 +1,144 @@
+name: The Marker live email test (iPhone, Android, web)
+
+# The Marker 1.2.0's Forgot password, tested the way a golfer uses it: on the
+# iPhone simulator, an Android phone (emulator) and phone-sized browsers
+# (Chrome and Safari engines), against the LIVE Firebase and the live
+# Cloudflare helper. Each email goes to the apps' own Gmail
+# (thescorecard.marker+<test>@gmail.com), and the inbox is then checked: title,
+# sender, and that the button opens The Scorecard's join page as a password
+# change. No golfer gets anything; nothing is published.
+on:
+  push:
+    paths: [build/device/live-email-marker.mjs, build/device/live-email-marker-web.mjs, .github/workflows/mk-live-email.yml]
+  workflow_dispatch:
+    inputs:
+      only_iphone:
+        description: Run only the iPhone part (web and Android already passed)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GMAIL_USER: thescorecard.marker@gmail.com
+  SUBJECT: Choose a new password for The Scorecard
+
+jobs:
+  web:
+    if: ${{ !inputs.only_iphone }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the test browsers
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm install --no-audit --no-fund playwright@1.48.2 > /tmp/pw.log 2>&1 || { tail -20 /tmp/pw.log; exit 1; }
+          npx playwright@1.48.2 install --with-deps chromium webkit > /tmp/pwi.log 2>&1 || { tail -20 /tmp/pwi.log; exit 1; }
+          cp "$GITHUB_WORKSPACE/build/device/live-email-marker-web.mjs" /tmp/pw/
+      - name: Web app (Chrome and Safari engines) - Forgot password, then the inbox
+        env:
+          GMAIL_PASS: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          set -o pipefail; mkdir -p out; rc=0
+          for b in chromium webkit; do
+            to="thescorecard.marker+mk-web-$b-${GITHUB_RUN_ID}@gmail.com"; t0=$(date +%s)
+            node /tmp/pw/live-email-marker-web.mjs "$GITHUB_WORKSPACE" out "$b" "$to" 2>&1 | tee -a run.log || rc=1
+            python3 build/device/inbox.py "$to" "$SUBJECT" "$t0" 2>&1 | sed "s/^/  [web $b inbox] /" | tee -a run.log || rc=1
+          done
+          grep -E 'PASS|FAIL|RESULT' run.log >> "$GITHUB_STEP_SUMMARY" || true
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-screens
+          path: out/
+          retention-days: 7
+
+  android:
+    if: ${{ !inputs.only_iphone }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Keep Android build downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-marker-cap-8.5.2-v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build The Marker's Android app as golfers get it (live)
+        run: |
+          set -o pipefail
+          sudo apt-get install -y -q librsvg2-bin > /dev/null 2>&1
+          LIVE=1 bash build/device/build-marker-test-apk.sh 2>&1 | tail -8
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Android phone - Forgot password, then the inbox
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GMAIL_PASS: ${{ secrets.GMAIL_APP_PASSWORD }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          profile: pixel_6
+          ram-size: 4096M
+          script: |
+            to="thescorecard.marker+mk-android-${GITHUB_RUN_ID}@gmail.com"; t0=$(date +%s); node build/device/live-email-marker.mjs android out /tmp/marker-live.apk "$to" 2>&1 | tee -a run.log; python3 build/device/inbox.py "$to" "$SUBJECT" "$t0" 2>&1 | sed "s/^/  [android inbox] /" | tee -a run.log
+      - name: Result
+        run: |
+          grep -E 'PASS|FAIL|RESULT' run.log >> "$GITHUB_STEP_SUMMARY" || true
+          if grep -q 'FAIL' run.log || ! grep -q 'RESULT: all passed' run.log; then echo "::error::The Android live email test failed (see FAIL above)"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screens
+          path: out/
+          retention-days: 7
+
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web Inspector bridge
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ios-webkit-debug-proxy > /dev/null 2>&1 || brew install ios-webkit-debug-proxy
+      - name: iPhone simulator - Forgot password, then the inbox
+        env:
+          GMAIL_PASS: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          set -o pipefail; rc=0
+          to="thescorecard.marker+mk-iphone-${GITHUB_RUN_ID}@gmail.com"; t0=$(date +%s)
+          LIVE=1 bash build/device/ios-marker.sh "$to" 2>&1 | tee -a run.log || rc=1
+          python3 build/device/inbox.py "$to" "$SUBJECT" "$t0" 2>&1 | sed "s/^/  [iphone inbox] /" | tee -a run.log || rc=1
+          grep -E 'PASS|FAIL|RESULT' run.log >> "$GITHUB_STEP_SUMMARY" || true
+          grep -q 'FAIL' run.log && rc=1
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screens
+          path: |
+            out-ios-marker/
+          retention-days: 7

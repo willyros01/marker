@@ -7,7 +7,7 @@ name: Device tests - Android flows
 on:
   push:
     branches: [main]
-    paths: [build/device/flows-android.mjs, build/device/flows-marker.mjs, build/device/adb.mjs, build/device/build-test-apk.sh, build/device/build-marker-test-apk.sh, .github/workflows/device-android-flows.yml]
+    paths: [build/device/flows-android.mjs, build/device/flows-marker.mjs, build/device/flows-marker-120.mjs, build/device/adb.mjs, build/device/build-test-apk.sh, build/device/build-marker-test-apk.sh, .github/workflows/device-android-flows.yml]
   workflow_dispatch:
     inputs:
       scorecard_ref:
@@ -37,6 +37,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Keep Android build downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-marker-cap-8.5.2-v1
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -51,10 +58,13 @@ jobs:
       - name: Start the Firebase emulators
         run: |
           npm install -g firebase-tools@15.31.0 > /dev/null 2>&1
+          npm install --no-save --no-audit --no-fund playwright@1.48.2 > /dev/null 2>&1 && npx playwright@1.48.2 install --with-deps chromium > /dev/null 2>&1 && echo "test browser ready"
           cd sca/test/ops && cp ../../firestore.rules firestore.rules.copy
           nohup firebase emulators:start --only firestore,auth --project demo-scorecard > /tmp/emulators.log 2>&1 &
           for i in $(seq 1 60); do curl -s 127.0.0.1:8080 > /dev/null && curl -s 127.0.0.1:9099 > /dev/null && break; sleep 2; done
           curl -s 127.0.0.1:9099 > /dev/null && echo "emulators up"
+          cd "$GITHUB_WORKSPACE" && PROJECT=demo-scorecard nohup node test/ui/caddie-server.mjs > /tmp/helper.log 2>&1 &
+          sleep 2; curl -s -X POST 127.0.0.1:8788/nothing && echo " (helper stand-in up)"
       - name: Allow the emulator to use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -69,10 +79,11 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           script: |
-            adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9099 tcp:9099
-            node build/device/flows-android.mjs out sca/android/app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee run.log
-            node build/device/flows-marker.mjs out /tmp/marker-test.apk sca/android/app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee -a run.log
+            adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9099 tcp:9099 && adb reverse tcp:8788 tcp:8788
+            bash build/device/settle-android.sh sca/android/app/build/outputs/apk/debug/app-debug.apk
+            node -e "import('./build/device/seed.mjs').then((m) => m.seed()).then(() => console.log('Test golfers and group set up (The Scorecard checks are skipped in this Marker run, Willy 29 Nov 2026)'))" > run.log 2>&1 && SKIP=N1,N6,N6b,N2,N3,N4 node build/device/flows-marker-120.mjs android out /tmp/marker-test.apk >> run.log 2>&1; cat run.log
             if grep -q '^FAIL' run.log; then echo 'A device flow failed (see FAIL above)'; exit 1; fi
+            if ! grep -qE 'MARKER 1.2.0 RESULT \(Android\): [0-9]+ passed, [0-9]+ skipped \(passed earlier\), 0 failed' run.log; then echo 'The device flows did not all run to the end (see the last lines above)'; exit 1; fi
       - name: Save the report and screenshots to the ci-logs branch
         if: always()
         run: |

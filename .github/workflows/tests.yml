@@ -44,8 +44,13 @@ jobs:
           dir="logs/tests/${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
           mkdir -p "/tmp/$dir"; cp unit.log rules.log deletions.log "/tmp/$dir/" 2>/dev/null || true
           git config user.name "marker-ci"; git config user.email "marker-ci@users.noreply.github.com"
-          git fetch origin ci-logs 2>/dev/null && git checkout -q -B ci-logs origin/ci-logs || git checkout -q --orphan ci-logs
-          git rm -rq --cached . 2>/dev/null || true
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name logs -exec rm -rf {} +
-          mkdir -p "$dir"; cp /tmp/$dir/* "$dir/" 2>/dev/null || true
-          git add logs && git commit -qm "Test logs ${GITHUB_RUN_NUMBER}" && git push -q origin ci-logs
+          # Another run may save its log at the same moment: try again (29 Nov 2026,
+          # a run failed only because two saves crossed).
+          for try in 1 2 3 4 5; do
+            git fetch -q origin ci-logs && git checkout -q -B ci-logs origin/ci-logs
+            git rm -rq --cached . 2>/dev/null || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name logs -exec rm -rf {} +
+            mkdir -p "$dir"; cp /tmp/$dir/* "$dir/" 2>/dev/null || true
+            git add logs && git commit -qm "Test logs ${GITHUB_RUN_NUMBER}" && git push -q origin ci-logs && break
+            sleep $((try * 4))
+          done

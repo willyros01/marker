@@ -12,8 +12,17 @@ let step = 0, pass = 0, fail = 0;
 const snap = (name) => { const f = `${String(++step).padStart(2, "0")}-${name}.png`; d.shot(`${OUT}/${f}`); report(`    screenshot ${f}  (in front: ${d.front()})`); };
 async function flow(id, what, fn) {
   report(`\n${id}  ${what}`);
+  const stops = d.systemStops;
   try { await fn(); pass++; report(`PASS  ${id}`); }
-  catch (e) {
+  catch (e0) {
+    /* 29 Nov 2026: when the phone's system itself stopped the app in the middle
+       (not a crash: a crash fails at once), the check is tried once more. */
+    let e = e0;
+    if (d.systemStops > stops) {
+      report(`    the phone's system stopped the app during this check (not a crash); trying it once more`);
+      try { d.clearLog(); } catch {}
+      try { await fn(); pass++; report(`PASS  ${id}  (second try)`); try { d.clearLog(); } catch {} return; } catch (e1) { e = e1; }
+    }
     fail++; try { snap(`${id}-failed`); } catch {}
     report(`FAIL  ${id}  —  ${String(e.message || e).slice(0, 600)}`);
     try { report("    last app messages:\n" + d.logcat().split("\n").slice(-25).map((l) => "      " + l).join("\n")); } catch {}
@@ -26,6 +35,11 @@ async function acceptTerms() {
   await d.check("[data-terms-tick]"); await d.press("#termsAccept");
   await d.sleep(1500);
   if (/Please read these terms/.test(await d.appText())) throw new Error("the Terms of Use did not go away after Accept");
+}
+async function waitFor(selector, ms = 45000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { try { if (await d.js(`!!document.querySelector(${JSON.stringify(selector)})`)) return; } catch {} await d.sleep(1000); }
+  throw new Error(`waited for the button ${selector}; the app shows: ${(await d.appText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`);
 }
 const inFront = () => { const f = d.front(); if (!f.startsWith(PKG)) throw new Error(`the app is not in front: ${f}`); };
 
@@ -55,7 +69,10 @@ await flow("F1", "Invitation for Ivy on a fresh phone: Terms, create account, 'Y
 await flow("F2", "Application on a fresh phone (Auto): apply in the app, open the approval link, Create your password, lands in the public group", async () => {
   await fresh(); d.launch(PKG); await d.sleep(5000);
   await acceptTerms();
-  await d.press('[data-act="show-choose"]'); await d.press('[data-act="show-apply"]');
+  /* 29 Nov 2026: on a slow emulator the app can still be starting up ("Opening your
+     scorecard…") after the Terms; wait for each button instead of tapping at once. */
+  await waitFor('[data-act="show-choose"]'); await d.press('[data-act="show-choose"]');
+  await waitFor('[data-act="show-apply"]'); await d.press('[data-act="show-apply"]');
   await d.waitApp(/Full name/i); snap("apply-form");
   await d.fill('[name="apply-name"]', "Pat Applicant"); await d.fill('[name="apply-email"]', "pat.applicant@example.com");
   await d.check('[name="ap-agree"]');
@@ -72,7 +89,10 @@ await flow("F2", "Application on a fresh phone (Auto): apply in the app, open th
   await d.waitApp(/public group|Welcome/i, 45000); await d.sleep(2000); snap("in-the-public-group");
   const acct = await accountByEmail("pat.applicant@example.com");
   if (!acct) throw new Error("no account was created");
-  if (!(await getDoc(`associations/PUBLIC/members/${acct.localId}`))) throw new Error("not a member of the public group");
+  /* 29 Nov 2026: the joining is written a moment after the screen changes; wait up to 45 seconds for it. */
+  let member = null;
+  for (let i = 0; i < 45 && !member; i++) { member = await getDoc(`associations/PUBLIC/members/${acct.localId}`); if (!member) await d.sleep(1000); }
+  if (!member) throw new Error("not a member of the public group");
   report("    database: Pat is a member of the public group");
 });
 

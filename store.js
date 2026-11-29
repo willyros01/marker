@@ -66,8 +66,33 @@ export async function signIn(email, password) {
   }
 }
 
+/* 1.2.0 (Willy, 13 Nov 2026): Forgot password works as in The Scorecard, never
+   on Firebase's own page. The same Scorecard account is used by both apps, so
+   the helper sends The Scorecard's "Choose a new password" email; its link
+   opens The Scorecard, which asks for the new password. If the helper cannot
+   be reached, Firebase sends its own sign-in email with the same link, so
+   nobody is left without an email. Returns "helper" or "firebase". */
+const HELPER_URL = "https://marker.willyros01.workers.dev";
+const JOIN = "https://www.cuberoot-systems.com/scorecard/join/";
 export async function sendReset(email) {
-  await fb.auth.sendPasswordResetEmail(fb.a, String(email).trim());
+  const address = String(email || "").trim();
+  const url = `${JOIN}?apply=1&e=${encodeURIComponent(address.toLowerCase())}&reset=1`;
+  if (!EMULATORS && !(typeof navigator !== "undefined" && navigator.onLine === false)) {
+    try {
+      const base = local.load("workerUrl", "") || HELPER_URL;
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
+      const res = await fetch(String(base).replace(/\/+$/, "") + "/send-link", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: address, url }), ...(ctl ? { signal: ctl.signal } : {}),
+      });
+      if (timer) clearTimeout(timer);
+      const data = await res.json().catch(() => ({}));
+      if (data && data.sent === true) return "helper";
+    } catch { /* Firebase sends it below */ }
+  }
+  await fb.auth.sendSignInLinkToEmail(fb.a, address, { url, handleCodeInApp: true });
+  return "firebase";
 }
 
 export async function playWithoutAccount() {
