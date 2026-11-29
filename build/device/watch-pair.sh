@@ -13,14 +13,17 @@ json.dump(c, open('capacitor.config.json', 'w'), indent=2)
 PY
 npx cap copy ios > /dev/null 2>&1
 xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "generic/platform=iOS Simulator" \
-  -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; echo "RESULT: did not build"; exit 1; }
+  -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.2.0 CURRENT_PROJECT_VERSION=1 > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; echo "RESULT: did not build"; exit 1; }
 APP="$(find /tmp/dd/Build/Products -maxdepth 2 -path '*iphonesimulator/App.app' | head -1)"
 WAPP="$(find /tmp/dd/Build/Products -name MarkerWatch.app -path '*watchsimulator*' | head -1)"
 echo "iPhone app: $APP"; echo "Watch app: $WAPP"
 PHONE_RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("platform")=="iOS" and x.get("isAvailable")];print(r[-1]["identifier"])')"
 WATCH_RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("platform")=="watchOS" and x.get("isAvailable")];print(r[-1]["identifier"] if r else "")')"
 [ -n "$WATCH_RT" ] || { echo "RESULT: this Mac has no Apple Watch simulator"; exit 1; }
-PHONE_DT="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys;t=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPhone ") and x["name"][7:].split()[0].isdigit() and len(x["name"].split())==2];print(t[-1]["identifier"])')"
+PHONE_DT="$(xcrun simctl list devicetypes -j | python3 -c '
+import json,re,sys
+t=[x for x in json.load(sys.stdin)["devicetypes"] if re.fullmatch(r"iPhone \d+", x["name"])]
+t.sort(key=lambda x: int(x["name"].split()[1])); print(t[-1]["identifier"])')"
 WATCH_DT="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys;t=[x for x in json.load(sys.stdin)["devicetypes"] if "Apple Watch" in x["name"] and "Ultra" in x["name"]];print(t[-1]["identifier"])')"
 echo "iPhone: $PHONE_DT on $PHONE_RT"; echo "Watch: $WATCH_DT on $WATCH_RT"
 P="$(xcrun simctl create "Pair iPhone" "$PHONE_DT" "$PHONE_RT")"
