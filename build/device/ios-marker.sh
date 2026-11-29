@@ -33,7 +33,7 @@ UDID="$(xcrun simctl list devices available -j | node -e '
   for (const [rt,list] of Object.entries(d)) if (/iOS/.test(rt)) for (const x of list) if (/^iPhone \d+$/.test(x.name)) best=x;
   console.log(best.udid);')"
 export UDID
-xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath /tmp/ddm \
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath /tmp/ddm MARKETING_VERSION=1.2.0 CURRENT_PROJECT_VERSION=1 \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES build > /tmp/xcbm.log 2>&1 || { tail -60 /tmp/xcbm.log; echo "RESULT: the test copy did not build"; exit 1; }
 APP="$(find /tmp/ddm/Build/Products -maxdepth 2 -name 'App.app' -path '*iphonesimulator*' | head -1)"
 echo "Test copy: $APP"
