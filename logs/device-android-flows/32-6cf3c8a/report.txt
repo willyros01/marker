@@ -1,0 +1,84 @@
+
+F1  Invitation for Ivy on a fresh phone: Terms, create account, 'Yes, that's me — join', lands in Saturday Group
+    screenshot 01-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 02-invited-create-account.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 03-joining-as-ivy.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 04-in-the-group.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    database: Ivy is a member of Saturday Group, linked to her golfer
+PASS  F1
+
+F2  Application on a fresh phone (Auto): apply in the app, open the approval link, Create your password, lands in the public group
+    screenshot 05-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 06-apply-form.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 07-check-your-email.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 08-create-your-password.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 09-in-the-public-group.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 10-F2-failed.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+FAIL  F2  —  not a member of the public group
+    last app messages:
+      E/Capacitor/Console( 4990): File:  - Line 821 - Msg: Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor( 4990): JavaScript Error: {"type":"js.error","error":{"message":"Uncaught Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state","url":"https://localhost/vendor/firebase/firebase-10.12.0.js","line":9,"col":10737,"errorObject":"{}"}}
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 9 - Msg: Uncaught Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:15.691Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:16.921Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:16.923Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:16.923Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:16.924Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:16.925Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:16.930Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:17.090Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:17.091Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:17.091Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:17.091Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:17.091Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:17.091Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      I/ActivityManager(  523): Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10141; uidState: IMPB; uidBFSL: n/a; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:CURRENT_INPUT_METHOD; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+      W/ActivityManager(  523): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 1 - Msg: [2026-11-29T17:29:23.358Z]  @firebase/firestore: Firestore (10.12.0): FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor/Console( 4990): File:  - Line 821 - Msg: Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      E/Capacitor( 4990): JavaScript Error: {"type":"js.error","error":{"message":"Uncaught Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state","url":"https://localhost/vendor/firebase/firebase-10.12.0.js","line":9,"col":10737,"errorObject":"{}"}}
+      E/Capacitor/Console( 4990): File: https://localhost/vendor/firebase/firebase-10.12.0.js - Line 9 - Msg: Uncaught Error: FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state
+      
+
+F3  Someone else (Rex) is signed in; an invitation for Jay arrives: the app asks whether it is for him
+    screenshot 11-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 12-rex-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 13-is-this-for-you.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F3
+
+F4  item 1: Rex (plays as his own golfer) is signed in; an invitation for Jay arrives: signed out by itself, no question; Jay joins
+    screenshot 14-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 15-rex-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 16-signed-out-by-itself.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 17-joined.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F4
+
+F5  item 8: the group owner (no golfer of his own) is signed in; invitation; 'No, it's for someone else': no box over Join; the new person joins
+    screenshot 18-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 19-is-this-for-you.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 20-welcome-no-box.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 21-joined.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F5
+
+F6  item 7: signed in with a box open; an invitation link arrives: the box closes and the link's screen shows
+    screenshot 22-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 23-box-open.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 24-link-screen.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F6
+
+F7  item 11: applying with a wrong email: a pop-up in the middle stays until OK; then the email box is outlined
+    screenshot 25-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 26-pop-up.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 27-after-ok.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F7
+
+F8  Public only: Pia deletes her account on the phone (Summary, Delete my account); after the deletion job her golfer, name and rounds are gone, with a backup
+    screenshot 28-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 29-pia-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 30-delete-warning.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 31-after-delete.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F8
+
+RESULT: 7 passed, 1 failed
