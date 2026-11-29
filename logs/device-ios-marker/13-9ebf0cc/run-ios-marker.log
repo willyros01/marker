@@ -1,0 +1,123 @@
+Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on
+watch test copy: reads the test system on this machine
+iPhone simulator 3682A221-CF68-4E48-8D37-06AD2A667FFA, paired Apple Watch simulator B1203EA7-B6CE-431E-A050-B6C0561880E1
+Test copy: /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+Web Inspector socket (iPhone): /private/tmp/com.apple.launchd.m2YaVrln1S/com.apple.webinspectord_sim.socket
+Watch app installed on the Apple Watch simulator
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate io.github.willyros01.marker.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "io.github.willyros01.marker" failed. found nothing to terminate
+	found nothing to terminate
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/301-hole-1-short-name.png
+    screenshot 301-hole-1-short-name.png
+    ok: the hole screen reads "LAKEVIEW G. C. · BLUE · HOLE 1 OF 18"
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/302-jay-joins-on-hole-3.png
+    screenshot 302-jay-joins-on-hole-3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/303-totals-with-late-golfer.png
+    screenshot 303-totals-with-late-golfer.png
+    ok: the totals say Jay's missed holes count as net par
+    helper: card mx28… posted
+    ok: Rex's round is in The Scorecard, gross 90
+    ok: Jay's round is in, gross 104, holes 1 and 2 at net par (4,4,6)
+PASS  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/304-correct-card-opened.png
+    screenshot 304-correct-card-opened.png
+    ok: Jay's missed holes are shown as counted at net par
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/305-correct-card-rows.png
+    screenshot 305-correct-card-rows.png
+    ok: hole 1 shows Jay as not played (row: 1 4 360 1 5 – )
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/306-correction-saved.png
+    screenshot 306-correction-saved.png
+    ok: Rex's round now has gross 89
+    ok: Jay's round is unchanged, gross 104
+PASS  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+    ok: both rounds are gone from The Scorecard
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/307-deleted-card-can-be-reposted.png
+    screenshot 307-deleted-card-can-be-reposted.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/308-repost-opened.png
+    screenshot 308-repost-opened.png
+    ok: the card can be posted again, with Jay's missed holes not asked for
+    ok: Jay's missed holes are shown as counted at net par
+    helper: card mx29… posted
+    ok: Rex's re-posted round is in, gross 89
+    ok: Jay's re-posted round is in, gross 104, holes 1 and 2 at net par
+PASS  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+    ok: a course name without "Golf Club" is shown in full ("WACK WACK — EAST · WHITE (M) · HOLE 1 OF 18")
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/309-ordinary-round-totals.png
+    screenshot 309-ordinary-round-totals.png
+    ok: no missed-hole note on an ordinary card
+    helper: card mx29… posted
+    ok: Jay's ordinary round is in The Scorecard, gross 90
+    ok: the new card is in The Scorecard's list of posted cards
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/310-ordinary-correction-saved.png
+    screenshot 310-ordinary-correction-saved.png
+    ok: Jay's ordinary round is corrected to gross 89
+PASS  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/311-member-caddie-code.png
+    screenshot 311-member-caddie-code.png
+    ok: this phone gets a caddie code from Who's playing (AZEN66)
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/312-member-sees-caddie-scores.png
+    screenshot 312-member-sees-caddie-scores.png
+    ok: the caddie (in the browser) scores hole 1 and this phone shows it
+    ok: the iPhone shows Send to my watch while the caddie scores
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch io.github.willyros01.marker.watchkitapp.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "io.github.willyros01.marker.watchkitapp" failed.
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 825901D9-A4BA-4BB0-8134-44F8BFEFE842 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/313-N7-failed.png
+    screenshot 313-N7-failed.png
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch  —  Command failed: xcrun simctl launch B1203EA7-B6CE-431E-A050-B6C0561880E1 io.github.willyros01.marker.watchkitapp
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch io.github.willyros01.marker.watchkitapp.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "io.github.willyros01.marker.watchkitapp" failed.
+
+
+MARKER 1.2.0 RESULT (iPhone): 4 passed, 3 skipped (passed earlier), 1 failed
