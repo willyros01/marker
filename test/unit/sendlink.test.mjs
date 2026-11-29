@@ -54,6 +54,13 @@ test("SL1 the link leads straight to the join page, with Firebase's own values",
   assert.throws(() => joinLink("https://evil.example/__/auth/action?mode=resetPassword&oobCode=C"));
 });
 
+test("SL1b since Google's change (16 Nov) Firebase's link is already the join page: accepted as it is", () => {
+  const l = joinLink(`${JOIN}?apiKey=K&mode=signIn&oobCode=C&continueUrl=x&lang=en`);
+  assert.equal(l, `${JOIN}?apiKey=K&mode=signIn&oobCode=C&continueUrl=x&lang=en`);
+  assert.throws(() => joinLink("https://www.cuberoot-systems.com.evil.example/scorecard/join/?mode=signIn&oobCode=C"));
+  assert.throws(() => joinLink(`${JOIN}?mode=resetPassword&oobCode=C`));
+});
+
 test("SL2 an approval email: Firebase asked for the link, Gmail sent our wording", async () => {
   const fs = fakeFs(SENDER), g = fakeGoogle(), gm = fakeGmail();
   const r = await sendLink(fs, { email: " Lee@Example.com ", url: APPLY }, opts(g, gm));

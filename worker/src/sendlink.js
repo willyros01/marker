@@ -77,7 +77,10 @@ export function compose(kind, link) {
 /* Firebase's link, with its own page swapped for the join page. */
 export function joinLink(oobLink) {
   const u = new URL(oobLink);
-  if (!/\/__\/auth\/action$/.test(u.pathname)) throw new Error("Unexpected link from Firebase.");
+  /* Since 16 Nov 2026 Google points Firebase's own links at the join page
+     already (the action URL they unlocked); before, at …/__/auth/action. */
+  const atJoin = u.origin + u.pathname === JOIN;
+  if (!atJoin && !/\/__\/auth\/action$/.test(u.pathname)) throw new Error("Unexpected link from Firebase.");
   if (u.searchParams.get("mode") !== "signIn" || !u.searchParams.get("oobCode")) throw new Error("Unexpected link from Firebase.");
   return JOIN + u.search;
 }
