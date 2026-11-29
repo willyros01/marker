@@ -1,0 +1,103 @@
+
+F1  Invitation for Ivy on a fresh phone: Terms, create account, 'Yes, that's me — join', lands in Saturday Group
+    screenshot 01-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 02-invited-create-account.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 03-joining-as-ivy.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 04-in-the-group.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    database: Ivy is a member of Saturday Group, linked to her golfer
+PASS  F1
+
+F2  Application on a fresh phone (Auto): apply in the app, open the approval link, Create your password, lands in the public group
+    screenshot 05-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 06-apply-form.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 07-check-your-email.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 08-create-your-password.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 09-in-the-public-group.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    database: Pat is a member of the public group
+PASS  F2
+
+F3  Someone else (Rex) is signed in; an invitation for Jay arrives: the app asks whether it is for him
+    screenshot 10-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 11-rex-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 12-is-this-for-you.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F3
+
+F4  item 1: Rex (plays as his own golfer) is signed in; an invitation for Jay arrives: signed out by itself, no question; Jay joins
+    screenshot 13-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 14-rex-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 15-signed-out-by-itself.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 16-joined.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F4
+
+F5  item 8: the group owner (no golfer of his own) is signed in; invitation; 'No, it's for someone else': no box over Join; the new person joins
+    screenshot 17-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 18-is-this-for-you.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 19-welcome-no-box.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 20-joined.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F5
+
+F6  item 7: signed in with a box open; an invitation link arrives: the box closes and the link's screen shows
+    screenshot 21-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 22-box-open.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 23-link-screen.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F6
+
+F7  item 11: applying with a wrong email: a pop-up in the middle stays until OK; then the email box is outlined
+    screenshot 24-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 25-pop-up.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 26-after-ok.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F7
+
+F8  Public only: Pia deletes her account on the phone (Summary, Delete my account); after the deletion job her golfer, name and rounds are gone, with a backup
+    screenshot 27-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 28-pia-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 29-delete-warning.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 30-after-delete.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F8
+
+RESULT: 8 passed, 0 failed
+
+M1  The Marker: Rex signs in, scores 18 holes for himself and Jay, and posts the card
+    screenshot 101-marker-start.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 102-marker-signed-in.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 103-marker-setup.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 104-marker-players.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 105-marker-hole-9.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 106-marker-totals.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 107-marker-posted.png  (in front: io.github.willyros01.marker/.MainActivity)
+PASS  M1
+
+M2  The worker posts the card into The Scorecard: two rounds, gross 90 and 108, in one commit
+    worker: card mx20… posted
+    worker result: {"posted":1,"refused":0,"left":0}
+    database: Rex gross 90, Jay gross 108, entered via marker
+PASS  M2
+
+M3  Rex opens The Scorecard: the Marker round is in his rounds
+    screenshot 108-scorecard-my-rounds.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  M3
+
+MARKER RESULT: 3 passed, 0 failed
+
+N1  Android: Forgot password sends an email whose link opens The Scorecard to choose a new password
+    screenshot 301-forgot-password-sent.png
+    ok: the app names the email to look for
+    ok: the app says The Scorecard asks for the new password
+    ok: one email was sent (1)
+    ok: it is a sign-in link, not Firebase's password page (EMAIL_SIGNIN)
+    ok: the link goes to The Scorecard's join page, marked as a password change
+PASS  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password
+
+N2  Android: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+    screenshot 302-N2-failed.png
+FAIL  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  waited for /Start a new round/; the app shows: WITH YOUR SCORECARD ACCOUNT Sign in Type your email and password. Use the same email and password as The Scorecard. EMAIL PASSWORD Sign in Forgot the password? Send me an email ← Back
+
+N3  Android: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+    screenshot 303-N3-failed.png
+FAIL  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  waited for /Your cards/; the app shows: WITH YOUR SCORECARD ACCOUNT Sign in Type your email and password. Use the same email and password as The Scorecard. EMAIL PASSWORD Sign in Forgot the password? Send me an email ← Back
+
+N4  Android: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+    screenshot 304-N4-failed.png
+FAIL  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  no button [data-act="history"]; the app shows: WITH YOUR SCORECARD ACCOUNT Sign in Type your email and password. Use the same email and password as The Scorecard. EMAIL PASSWORD Sign in Forgot the password? Send me an email ← Back
+
+MARKER 1.2.0 RESULT (Android): 1 passed, 3 failed
