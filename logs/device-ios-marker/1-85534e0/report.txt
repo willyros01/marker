@@ -1,0 +1,18 @@
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+    screenshot 301-N1-failed.png
+FAIL  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  Command failed: xcrun simctl install 3682A221-CF68-4E48-8D37-06AD2A667FFA /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+An error was encountered processing the command (domain=IXUserPresentableErrorDomain, code=1):
+App installation failed: Unable to Install “The Marker”
+Please try again later.
+Appex bundle at /Users/runner/Library/Developer/CoreSimulator/Devices/3682A221-CF68-4E48-8D37-06AD2A667FFA/data/Library/Caches/com.apple.mobile.installd.staging/temp.Ye7SDP/extracted/App.app/Watch/MarkerWatch.app/PlugIns/MarkerWidgets.appex with ID io.github.willyros01.marker.watchkitapp.widgets 
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+    screenshot 302-N2-failed.png
+FAIL  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  could not reach the app's web view (Web Inspector)
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+    screenshot 303-N3-failed.png
+FAIL  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  waited for /Your cards/; the app shows: could not reach the app's web view (Web Inspector)
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
