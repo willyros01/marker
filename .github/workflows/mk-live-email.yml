@@ -72,7 +72,10 @@ jobs:
         with:
           node-version: "22"
       - name: Build The Marker's Android app as golfers get it (live)
-        run: LIVE=1 bash build/device/build-marker-test-apk.sh 2>&1 | tail -8
+        run: |
+          set -o pipefail
+          sudo apt-get install -y -q librsvg2-bin > /dev/null 2>&1
+          LIVE=1 bash build/device/build-marker-test-apk.sh 2>&1 | tail -8
       - name: Allow the emulator to use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
