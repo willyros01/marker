@@ -30,48 +30,13 @@ PY
 npx cap copy ios > /tmp/mkcopy.log 2>&1 || { tail -20 /tmp/mkcopy.log; exit 1; }
 grep -q '"webContentsDebuggingEnabled": true' ios/App/App/capacitor.config.json || { echo "RESULT: Web Inspector not switched on in the test copy"; exit 1; }
 [ "$LIVE" = 1 ] || plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist
-if [ "$LIVE" != 1 ]; then
-  # Test copy only (Willy, 29 Nov 2026: the watch must be tested): the watch app
-  # reads the card from the helper stand-in and signs in at the Firebase
-  # emulator on this machine, instead of the live ones. The app sent to Apple
-  # is not changed.
-  python3 - <<'PY'
-from pathlib import Path
-fs = Path('ios/App/MarkerWatch/FollowStore.swift'); t = fs.read_text()
-old = 'worker.hasPrefix("https://")'
-assert t.count(old) == 1, 'watch: address check not found'
-fs.write_text(t.replace(old, '(worker.hasPrefix("https://") || worker.hasPrefix("http://127.0.0.1"))'))
-fn = Path('ios/App/Shared/FollowNet.swift'); t = fn.read_text()
-for a, b in [("https://securetoken.googleapis.com/v1/token", "http://127.0.0.1:9099/securetoken.googleapis.com/v1/token"),
-             ("https://identitytoolkit.googleapis.com/v1/accounts:signUp", "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp")]:
-    assert t.count(a) == 1, 'watch: ' + a
-    t = t.replace(a, b)
-fn.write_text(t)
-print('watch test copy: reads the test system on this machine')
-PY
-  plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/MarkerWatch/Info.plist
-fi
-# The iPhone: chosen exactly as The Scorecard's iPhone tests do (they pass every
-# day); its Apple Watch: the one GitHub's Mac already paired with it.
+# Choose the iPhone independently. Watch tests run in their own simulator job.
 UDID="$(xcrun simctl list devices available -j | node -e '
   const d=JSON.parse(require("fs").readFileSync(0)).devices; let best=null;
   for (const [rt,list] of Object.entries(d)) if (/iOS/.test(rt)) for (const x of list) if (/^iPhone \d+$/.test(x.name)) best=x;
   console.log(best.udid);')"
 export UDID
-WATCH_UDID=""
-if [ "$LIVE" != 1 ]; then
-  pair_info="$(xcrun simctl list pairs -j | python3 -c '
-import json, sys
-u = sys.argv[1]
-pairs = [(key, p["watch"]["udid"]) for key, p in json.load(sys.stdin)["pairs"].items() if p["phone"]["udid"] == u]
-if pairs:
-    print(*pairs[0])' "$UDID")"
-  [ -n "$pair_info" ] || { echo "RESULT: the iPhone simulator has no paired Apple Watch on this Mac"; exit 1; }
-  read -r WATCH_PAIR_ID WATCH_UDID <<< "$pair_info"
-  export WATCH_PAIR_ID
-fi
-echo "iPhone simulator $UDID${WATCH_UDID:+, paired Apple Watch simulator $WATCH_UDID}"
-export WATCH_UDID
+echo "iPhone simulator $UDID"
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath /tmp/ddm MARKETING_VERSION=1.2.0 CURRENT_PROJECT_VERSION=1 \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES build > /tmp/xcbm.log 2>&1 || { tail -60 /tmp/xcbm.log; echo "RESULT: the test copy did not build"; exit 1; }
 APP="$(find /tmp/ddm/Build/Products -maxdepth 2 -name 'App.app' -path '*iphonesimulator*' | head -1)"
@@ -88,11 +53,6 @@ done
 echo "Web Inspector socket (iPhone): ${SOCK:-not found}"
 nohup ios_webkit_debug_proxy -s "unix:$SOCK" -F > /tmp/iwdp.log 2>&1 &
 sleep 3
-if [ -n "$WATCH_UDID" ]; then
-  xcrun simctl boot "$WATCH_UDID" || true; xcrun simctl bootstatus "$WATCH_UDID" -b > /dev/null
-  export MARKER_WATCH_APP="$APP/Watch/MarkerWatch.app"
-  [ -d "$MARKER_WATCH_APP" ] || { echo "RESULT: the watch app is not inside the iPhone app"; exit 1; }
-fi
 cd "$ROOT"
 if [ "$LIVE" = 1 ]; then node build/device/live-email-marker.mjs ios "$OUT" "$APP" "$ADDRESS"
 else node build/device/flows-marker-120.mjs ios "$OUT" "$APP"; fi
