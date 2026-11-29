@@ -335,7 +335,22 @@ await flow("N5", "Nothing else changed: an ordinary round at Wack Wack is scored
 });
 
 await flow("N7", "This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round" + (KIND === "ios" ? ", Send to my watch" : ""), async () => {
+  if (SKIP.includes("N2") && SKIP.includes("N5")) {
+    await fresh();
+    await tap('[data-act="go-signin"]'); await waitApp(/Use the same email and password as The Scorecard/);
+    await d.fill("#email", R1.email); await d.fill("#password", R1.password); await tap('[data-act="sign-in"]');
+  }
   await waitApp(/Start a new round/, 30000);
+  const W = process.env.WATCH_UDID;
+  if (KIND === "ios") {
+    const watchApp = process.env.MARKER_WATCH_APP;
+    const pair = process.env.WATCH_PAIR_ID;
+    if (!W || !watchApp || !pair) throw new Error("The Watch simulator, its pair, or its test app is missing");
+    // Reinstalling the companion iPhone app can remove the Watch app.
+    execFileSync("xcrun", ["simctl", "install", W, watchApp], { stdio: "inherit" });
+    execFileSync("xcrun", ["simctl", "pair_activate", pair], { stdio: "inherit" });
+    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", W, "io.github.willyros01.marker.watchkitapp"], { stdio: "inherit" });
+  }
   await tap('[data-act="new-round"]'); await waitApp(/Set up the round/);
   await tap('[data-act="go-course"]'); await waitApp(/Wack Wack/, 30000);
   await tap('[data-act="pick-saved"][data-v="77"]'); await waitApp(/White \(M\)/);
@@ -354,13 +369,17 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
   must(true, "the caddie (in the browser) scores hole 1 and this phone shows it");
   if (KIND === "ios") {
     must(await d.js(`!!document.querySelector('[data-act="watch-mine"]')`), "the iPhone shows Send to my watch while the caddie scores");
-    const W = process.env.WATCH_UDID;
-    const watchApp = process.env.MARKER_WATCH_APP;
-    if (!W || !watchApp) throw new Error("The Watch simulator or test app is missing");
-    // Reinstalling the companion iPhone app can remove the Watch app.
-    execFileSync("xcrun", ["simctl", "install", W, watchApp]);
-    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", W, "io.github.willyros01.marker.watchkitapp"]);
-    await d.sleep(5000);
+    let watchStatus;
+    for (let i = 0; i < 20; i++) {
+      await d.js(`window.Capacitor.Plugins.WatchLink.status().then(
+        (status) => { window.__markerWatchStatus = status; },
+        (error) => { window.__markerWatchStatus = { error: String(error) }; }
+      ); true`);
+      await d.sleep(1000);
+      watchStatus = await d.js("window.__markerWatchStatus");
+      if (watchStatus?.ready && watchStatus.paired && watchStatus.installed) break;
+    }
+    report(`    iPhone Watch connection: ${JSON.stringify(watchStatus)}`);
     const seen0 = watchReads();
     await tap('[data-act="watch-mine"]');
     const sent = /Sent\. Open The Marker on your watch/i;

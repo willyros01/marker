@@ -60,12 +60,15 @@ UDID="$(xcrun simctl list devices available -j | node -e '
 export UDID
 WATCH_UDID=""
 if [ "$LIVE" != 1 ]; then
-  WATCH_UDID="$(xcrun simctl list pairs -j | python3 -c '
+  pair_info="$(xcrun simctl list pairs -j | python3 -c '
 import json, sys
 u = sys.argv[1]
-w = [p["watch"]["udid"] for p in json.load(sys.stdin)["pairs"].values() if p["phone"]["udid"] == u]
-print(w[0] if w else "")' "$UDID")"
-  [ -n "$WATCH_UDID" ] || { echo "RESULT: the iPhone simulator has no paired Apple Watch on this Mac"; exit 1; }
+pairs = [(key, p["watch"]["udid"]) for key, p in json.load(sys.stdin)["pairs"].items() if p["phone"]["udid"] == u]
+if pairs:
+    print(*pairs[0])' "$UDID")"
+  [ -n "$pair_info" ] || { echo "RESULT: the iPhone simulator has no paired Apple Watch on this Mac"; exit 1; }
+  read -r WATCH_PAIR_ID WATCH_UDID <<< "$pair_info"
+  export WATCH_PAIR_ID
 fi
 echo "iPhone simulator $UDID${WATCH_UDID:+, paired Apple Watch simulator $WATCH_UDID}"
 export WATCH_UDID
