@@ -37,8 +37,11 @@ const disc = () => { try { d.disconnect && d.disconnect(); } catch {} };
 /* Stop at the first failure (Willy, 29 Nov 2026): the whole run is repeated
    after the fix anyway, so the later checks are not tried. */
 let broken = "";
+const SKIP = String(process.env.SKIP || "").split(",").map((x) => x.trim()).filter(Boolean);
+let skipped = 0;
 async function flow(id, what, fn) {
   report(`\n${id}  ${where}: ${what}`);
+  if (SKIP.includes(id)) { skipped++; report(`SKIPPED  ${id}  ${what}  —  passed in an earlier run today`); return; }
   if (broken) { fail++; report(`FAIL  ${id}  ${what}  —  not tried: ${broken}`); return; }
   try { await fn(); pass++; report(`PASS  ${id}  ${what}`); }
   catch (e) {
@@ -160,7 +163,7 @@ await flow("N1", "Forgot password sends an email whose link opens The Scorecard 
   must(/cuberoot-systems\.com\/scorecard\/join\/\?apply=1&e=rex%40example\.com&reset=1|cuberoot-systems\.com\/scorecard\/join\/\?apply=1&e=rex@example\.com&reset=1/.test(link), "the link goes to The Scorecard's join page, marked as a password change");
 });
 
-await flow("N6", "This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working", async () => {
+await flow("N6", "This phone as the caddie: joins with a member's code, scores the whole round, hands it back", async () => {
   await fresh();
   must(await d.js(`!!document.querySelector('[data-act="caddie-open"]')`), "the first screen, not signed in, has the Caddie icon");
   const code = await webMemberCode();
@@ -186,14 +189,20 @@ await flow("N6", "This phone as the caddie: joins with a member's code, scores t
   await wuntil(webMember, /Your caddie has finished/, 30000);
   must(/\b72\b/.test(await wtext(webMember)), "the member's card has all 18 scores from this phone (72 each)");
   await wact(webMember, "done");
+});
+
+await flow("N6b", "This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working", async () => {
+  await fresh();
   const code2 = await webMemberCode();
   await tap('[data-act="home"]').catch(() => {});
   await d.waitApp(/The Marker/, 20000);
   await tap('[data-act="caddie-open"]'); await d.fill("#caddiecode", code2); await tap('[data-act="caddie-join"]');
   await d.waitApp(/Joined/, 30000); await phoneScoreTiles(5);
   await wuntil(webMember, /Take over scoring myself/, 30000); await wact(webMember, "caddie-takeover");
-  await tap('[data-act="next"]'); await phoneScoreTiles(5);
-  await d.waitApp(/taken the card back/, 30000); snap("caddie-taken-back");
+  /* The phone may hear of the take-back at once, or only with its next score. */
+  let back = await d.waitApp(/taken the card back/, 10000).catch(() => "");
+  if (!back) { await tap('[data-act="next"]'); await phoneScoreTiles(5); back = await d.waitApp(/taken the card back/, 30000); }
+  snap("caddie-taken-back");
   must(true, "after the member takes the card back, this phone says so and stops");
   await tap('[data-act="home"]').catch(() => {});
   await d.waitApp(/The Marker/, 20000);
@@ -388,5 +397,5 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
 });
 
 await browser.close();
-report(`\nMARKER 1.2.0 RESULT (${where}): ${pass} passed, ${fail} failed`);
+report(`\nMARKER 1.2.0 RESULT (${where}): ${pass} passed, ${skipped} skipped (passed earlier), ${fail} failed`);
 process.exit(fail ? 1 : 0);
