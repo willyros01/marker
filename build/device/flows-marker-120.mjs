@@ -94,7 +94,16 @@ async function person() {
   return pg;
 }
 const wtext = (pg) => pg.locator("#app").innerText();
-const wact = (pg, a, v) => pg.click(v == null ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`, { timeout: 30000 });
+/* A tap in the browser; when it fails, the browser's screen is recorded too. */
+async function wact(pg, a, v) {
+  const sel = v == null ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`;
+  try { await pg.click(sel, { timeout: 30000 }); }
+  catch (e) {
+    const shown = await pg.locator("body").innerText().catch(() => "(no page)");
+    try { await pg.screenshot({ path: `${OUT}/${String(++step)}-browser-failed.png` }); } catch {}
+    throw new Error(`in the browser (the other person), could not tap ${sel}; the browser shows: ${shown.replace(/\s+/g, " ").slice(0, 400)}`);
+  }
+}
 const wuntil = (pg, re, ms = 45000) => pg.waitForFunction((src) => new RegExp(src).test(document.body.innerText), re.source, { timeout: ms });
 let webMember = null;
 async function webMemberCode() {
