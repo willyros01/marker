@@ -224,7 +224,7 @@ await flow("N2", "Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the c
   await tap('[data-act="pick"][data-v="gR"]'); await tap('[data-act="tee-off"]');
   await d.waitApp(/hole 1 of 18/i, 20000);
   const head = await d.js(`document.querySelector("header .sub").innerText`); snap("hole-1-short-name");
-  must(/^Lakeview G\. C\. · Blue · hole 1 of 18$/.test(head.trim()), `the hole screen reads "${head.trim()}"`);
+  must(/^Lakeview G\. C\. · Blue · hole 1 of 18$/i.test(head.trim()), `the hole screen reads "${head.trim()}"`);   /* the iPhone shows it in capitals */
   for (let h = 1; h <= 18; h++) {
     await d.waitApp(new RegExp(`hole ${h} of 18`, "i"), 20000);
     if (h === 3) {
@@ -297,7 +297,7 @@ await flow("N5", "Nothing else changed: an ordinary round at Wack Wack is scored
   await tap('[data-act="pick"][data-v="gR"]'); await tap('[data-act="pick"][data-v="gJ"]'); await tap('[data-act="tee-off"]');
   await d.waitApp(/hole 1 of 18/i, 20000);
   const head = (await d.js(`document.querySelector("header .sub").innerText`)).trim();
-  must(head === "Wack Wack — East · White (M) · hole 1 of 18", `a course name without "Golf Club" is shown in full ("${head}")`);
+  must(head.toLowerCase() === "wack wack — east · white (m) · hole 1 of 18", `a course name without "Golf Club" is shown in full ("${head}")`);
   for (let h = 1; h <= 18; h++) {
     await d.waitApp(new RegExp(`hole ${h} of 18`, "i"), 20000);
     await d.fill('[data-score="0"]', "5"); await d.fill('[data-score="1"]', "5");
