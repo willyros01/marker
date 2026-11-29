@@ -52,7 +52,7 @@ if (process.argv[2] === "seed") {
       await sleep(3000);
       const file = out + "/" + label + ".png";
       execFileSync("xcrun", ["simctl", "io", udid, "screenshot", file]);
-      const text = execFileSync("swift", ["build/device/ocr.swift", file], {encoding: "utf8"});
+      const text = execFileSync("swift", ["build/device/ocr.swift", file, "--rows"], {encoding: "utf8"});
       fs.writeFileSync(out + "/" + label + ".txt", text);
       if (countReads() > previousReads && /Rex/i.test(text) && /Lou/i.test(text) &&
           new RegExp("Lou[^0-9]{0,20}" + expectedScore + "\\b", "i").test(text)) {
