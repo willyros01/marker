@@ -77,18 +77,25 @@ if (KIND === "ios") await seed();
 const { chromium } = await import("playwright");
 const browser = await chromium.launch();
 const WEBAPP = "http://127.0.0.1:8099/";
+/* The web app copy, served the same way as the passing browser test
+   (test/ui/run-caddie.sh): the app's files, a small local web server, and the
+   test changes only (emulators' project; the plain-http helper stand-in). */
+const WWW = "/tmp/mk-www";
+fs.rmSync(WWW, { recursive: true, force: true }); fs.mkdirSync(WWW, { recursive: true });
+for (const raw of fs.readFileSync("build/www-files.txt", "utf8").split("\n")) {
+  const line = raw.replace(/#.*/, "").trim(); if (!line) continue;
+  fs.mkdirSync(path.dirname(path.join(WWW, line)), { recursive: true });
+  fs.cpSync(line.replace(/\/$/, ""), path.join(WWW, line.replace(/\/$/, "")), { recursive: true });
+}
+{ const f = path.join(WWW, "store.js"); let t = fs.readFileSync(f, "utf8");
+  t = t.replace('projectId: "demo-marker"', 'projectId: "demo-scorecard"').replace("/^https:\\/\\//.test(url)", "/^https?:\\/\\//.test(url)");
+  fs.writeFileSync(f, t); }
+const { spawn } = await import("node:child_process");
+const web = spawn("python3", ["-m", "http.server", "8099", "--bind", "127.0.0.1"], { cwd: WWW, stdio: "ignore" });
+process.on("exit", () => { try { web.kill(); } catch {} });
+await d.sleep(1500);
 async function person() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
-  await ctx.route(WEBAPP + "**", async (route) => {
-    let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice(1)) || "index.html";
-    if (rel.endsWith("/")) rel += "index.html";
-    const file = path.resolve(rel);
-    if (!file.startsWith(process.cwd()) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "not found" });
-    let body = fs.readFileSync(file);
-    if (rel === "store.js") body = body.toString().replace('projectId: "demo-marker"', 'projectId: "demo-scorecard"');
-    const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" }[path.extname(file)] || "application/octet-stream";
-    return route.fulfill({ status: 200, contentType: type, body });
-  });
   const pg = await ctx.newPage();
   pg.on("dialog", (dl) => dl.accept());
   return pg;

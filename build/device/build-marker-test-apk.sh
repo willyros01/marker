@@ -27,6 +27,8 @@ if not live:
     t = t.replace(old, 'true /* device test copy: emulators only */', 1)
     assert t.count('projectId: "demo-marker"') == 1
     t = t.replace('projectId: "demo-marker"', 'projectId: "demo-scorecard"', 1)
+    assert t.count('/^https:\\/\\//.test(url)') == 1, 'worker address rule not found'
+    t = t.replace('/^https:\\/\\//.test(url)', '/^https?:\\/\\//.test(url)', 1)   # the helper stand-in is plain http
     st.write_text(t)
 import json; c = json.load(open('capacitor.config.json')); c.setdefault('android', {}).update(webContentsDebuggingEnabled=True, **({} if live else {'allowMixedContent': True}))
 json.dump(c, open('capacitor.config.json', 'w'), indent=2)
