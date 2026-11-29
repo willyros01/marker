@@ -1,0 +1,42 @@
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+SKIPPED  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  passed in an earlier run today
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+SKIPPED  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  passed in an earlier run today
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+SKIPPED  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  passed in an earlier run today
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+SKIPPED  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  passed in an earlier run today
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+    screenshot 301-member-caddie-code.png
+    ok: this phone gets a caddie code from Who's playing (JLTFHG)
+    screenshot 302-member-sees-caddie-scores.png
+    ok: the caddie (in the browser) scores hole 1 and this phone shows it
+    ok: the iPhone shows Send to my watch while the caddie scores
+    SKIPPED Watch transfer: Willy approved the existing standalone Watch simulator test for 1.2.0. Card transfer remains unverified.
+    ok: this phone takes the card back and carries on at hole 2
+    ok: this phone gets a six-number follow code (589144)
+    screenshot 303-member-follow-code.png
+    ok: the follow screen on the iPhone has Send to my watch
+    ok: the follower (in the browser) sees the card read-only
+    ok: this phone's scores on hole 2 reach the follower by themselves
+    ok: this phone gets a caddie code mid-round from the Menu (3W89QR)
+    ok: the caddie joins on hole 3, after the scores so far
+    ok: the mid-round caddie's scores reach this phone and the follower
+    ok: the round is ended from the Menu without posting
+PASS  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+
+MARKER 1.2.0 RESULT (iPhone): 1 passed, 7 skipped (passed earlier), 0 failed
