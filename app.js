@@ -187,7 +187,7 @@ function screenSignIn() {
   return `${top("Sign in", "With your Scorecard account")}
     <main class="body">${banner()}
       <p>Use the same email and password as The Scorecard.</p>
-      <label class="field"><span class="label">Email</span><input class="input" id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
+      <label class="field"><span class="label">Email</span><input class="input" id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(S.signinEmail || "")}"></label>
       <label class="field"><span class="label">Password</span><input class="input" id="password" type="password" autocomplete="current-password"></label>
       <button class="btn primary" data-act="sign-in" ${S.busy ? "disabled" : ""}>${S.busy ? "Signing in…" : "Sign in"}</button>
       <button class="btn dashed" data-act="reset" ${S.busy ? "disabled" : ""}>${S.busy === "reset" ? "Sending…" : "Forgot the password? Send me an email"}</button>
@@ -1323,6 +1323,7 @@ const actions = {
   async "sign-in"() {
     const email = document.getElementById("email").value;
     const password = document.getElementById("password").value;
+    S.signinEmail = email;   /* 1.2.0: the email stays in its box when the screen is redrawn */
     if (!email || !password) { S.error = "Type your email and password."; render(); return; }
     S.busy = "signin"; render();
     try { await db.signIn(email, password); S.busy = ""; S.flash = "Signed in."; go("start"); }
@@ -1330,6 +1331,7 @@ const actions = {
   },
   async reset() {
     const email = (document.getElementById("email") || {}).value;
+    S.signinEmail = email || "";   /* 1.2.0: the email stays in its box after the email is sent */
     if (!email) { S.error = "Type your email first, then tap this again."; render(); return; }
     S.busy = "reset"; render();
     try {

@@ -116,6 +116,7 @@ await flow("N1", "Forgot password sends an email whose link opens The Scorecard 
   const t = await d.waitApp(/an email is on its way/, 30000); snap("forgot-password-sent");
   must(/Open the email "(Sign in to The Scorecard|Choose a new password for The Scorecard)"/.test(t), "the app names the email to look for");
   must(/The Scorecard opens and asks for your new password/.test(t), "the app says The Scorecard asks for the new password");
+  must((await d.js(`document.getElementById("email").value`)) === R1.email, "the email stays in its box after the email is sent");
   const codes = (await oobCodes(R1.email)).slice(before);
   must(codes.length === 1, `one email was sent (${codes.length})`);
   must(codes[0].requestType === "EMAIL_SIGNIN", `it is a sign-in link, not Firebase's password page (${codes[0].requestType})`);
