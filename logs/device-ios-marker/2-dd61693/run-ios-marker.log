@@ -1,0 +1,39 @@
+Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on
+watch test copy: reads the test system on this machine
+iPhone and Apple Watch simulators paired
+Test copy: /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+Web Inspector socket (iPhone): not found
+Watch app installed on the Apple Watch simulator
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate io.github.willyros01.marker.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "io.github.willyros01.marker" failed. found nothing to terminate
+	found nothing to terminate
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: CA76582A-8F3A-4D08-8E7A-F0758A17DB80 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/301-N1-failed.png
+    screenshot 301-N1-failed.png
+FAIL  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  waited for /The Marker/; the app shows: could not reach the app's web view (Web Inspector)
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working
+FAIL  N6  This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working  —  not tried: stopped after the first failure (N1)
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+FAIL  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  not tried: stopped after the first failure (N1)
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+FAIL  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  not tried: stopped after the first failure (N1)
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+FAIL  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  not tried: stopped after the first failure (N1)
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+FAIL  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  not tried: stopped after the first failure (N1)
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch  —  not tried: stopped after the first failure (N1)
+
+MARKER 1.2.0 RESULT (iPhone): 0 passed, 7 failed
