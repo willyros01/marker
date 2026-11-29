@@ -1,0 +1,278 @@
+--- Capacitor 8.5.2 (installed for this build only)
+npm warn deprecated uuid@7.0.3: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 199 packages in 20s
+--- The web files (same list as Android)
+--- The iOS project (fresh every build)
+✔ Adding native Xcode project in ios in 22.97ms
+✔ add in 23.53ms
+✔ Copying web assets from www to ios/App/App/public in 11.71ms
+✔ Creating capacitor.config.json in ios/App/App in 653.79μs
+✔ copy ios in 22.52ms
+✔ Updating iOS plugins in 996.13μs
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 2 Capacitor plugins for ios:
+       @capacitor/app@8.1.1
+       @capacitor/clipboard@8.0.1
+✔ update ios in 19.45ms
+[success] ios platform added!
+Follow the Developer Workflow guide to get building:
+https://capacitorjs.com/docs/basics/workflow
+✔ Copying web assets from www to ios/App/App/public in 16.26ms
+✔ Creating capacitor.config.json in ios/App/App in 2.03ms
+✔ copy ios in 31.45ms
+✔ Updating iOS plugins in 1.69ms
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 2 Capacitor plugins for ios:
+       @capacitor/app@8.1.1
+       @capacitor/clipboard@8.0.1
+✔ update ios in 37.29ms
+[info] Sync finished in 0.096s
+--- App icons (before the project is finished, so the watch target gets its icon) from icon.svg (square, no transparency, as Apple requires)
+[32m==>[0m [1mDownloading bottle manifests[0m
+✔︎ Bottle Manifest librsvg (2.63.4_1)
+[32m==>[0m [1mFetching downloads for: [32mlibrsvg[39m[0m
+✔︎ Bottle Manifest gdk-pixbuf (2.44.8)
+✔︎ Bottle Manifest fribidi (1.0.18)
+✔︎ Bottle Manifest libdatrie (0.2.14)
+✔︎ Bottle Manifest libthai (0.1.30)
+✔︎ Bottle Manifest pango (1.58.2)
+✔︎ Bottle librsvg (2.63.4_1)
+✔︎ Bottle gdk-pixbuf (2.44.8)
+✔︎ Bottle fribidi (1.0.18)
+✔︎ Bottle libdatrie (0.2.14)
+✔︎ Bottle pango (1.58.2)
+✔︎ Bottle libthai (0.1.30)
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+Xcode project: privacy manifest, entitlements, WatchLink bridge, the MarkerWatch app (embedded) and its MarkerWidgets.
+Project ready: iPhone app + Apple Watch app.
+--- Build for the simulators (iPhone app + watch app)
+iPhone app: /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app
+Watch app: /Users/runner/work/_temp/dd/Build/Products/Debug-watchsimulator/MarkerWatch.app
+The watch app is embedded in the iPhone app.
+  "CFBundleIconName" => "AppIcon"
+      "CFBundleIconName" => "AppIcon"
+  "CFBundleIdentifier" => "io.github.willyros01.marker.watchkitapp"
+  "WKApplication" => true
+  "WKCompanionAppBundleIdentifier" => "io.github.willyros01.marker"
+The watch app has its icon.
+The watch-face widgets are inside the watch app.
+--- An Apple Watch Ultra simulator
+Simulator: FDDF0FAE-6A76-44E8-98E6-9F4631F3362D
+Monitoring boot status for Apple Watch Ultra 3 (49mm) (FDDF0FAE-6A76-44E8-98E6-9F4631F3362D).
+[2026-11-29 21:27:18 +0000] Status=2, isTerminal=NO, Elapsed=00:17.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:09 seconds
+
+[2026-11-29 21:27:19 +0000] Status=2, isTerminal=NO, Elapsed=00:18.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:10 seconds
+
+[2026-11-29 21:27:20 +0000] Status=2, isTerminal=NO, Elapsed=00:19.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:11 seconds
+
+[2026-11-29 21:27:21 +0000] Status=2, isTerminal=NO, Elapsed=00:20.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:12 seconds
+
+[2026-11-29 21:27:22 +0000] Status=2, isTerminal=NO, Elapsed=00:21.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:13 seconds
+
+[2026-11-29 21:27:23 +0000] Status=2, isTerminal=NO, Elapsed=00:22.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:14 seconds
+
+[2026-11-29 21:27:24 +0000] Status=2, isTerminal=NO, Elapsed=00:23.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:15 seconds
+
+[2026-11-29 21:27:25 +0000] Status=2, isTerminal=NO, Elapsed=00:24.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:16 seconds
+
+[2026-11-29 21:27:29 +0000] Status=2, isTerminal=NO, Elapsed=00:28.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.securityd.KeychainMigrator (KeychainMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:18 seconds
+
+[2026-11-29 21:27:29 +0000] Status=2, isTerminal=NO, Elapsed=00:28.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:20 seconds
+
+[2026-11-29 21:27:30 +0000] Status=2, isTerminal=NO, Elapsed=00:28.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:20 seconds
+
+[2026-11-29 21:27:31 +0000] Status=2, isTerminal=NO, Elapsed=00:30.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:21 seconds
+
+[2026-11-29 21:27:32 +0000] Status=2, isTerminal=NO, Elapsed=00:30.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:22 seconds
+
+[2026-11-29 21:27:33 +0000] Status=2, isTerminal=NO, Elapsed=00:31.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:23 seconds
+
+[2026-11-29 21:27:33 +0000] Status=2, isTerminal=NO, Elapsed=00:32.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:24 seconds
+
+[2026-11-29 21:27:35 +0000] Status=2, isTerminal=NO, Elapsed=00:34.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:25 seconds
+
+[2026-11-29 21:27:36 +0000] Status=2, isTerminal=NO, Elapsed=00:34.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:26 seconds
+
+[2026-11-29 21:27:36 +0000] Status=2, isTerminal=NO, Elapsed=00:35.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:27 seconds
+
+[2026-11-29 21:27:37 +0000] Status=2, isTerminal=NO, Elapsed=00:36.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:00:28 seconds
+
+[2026-11-29 21:27:39 +0000] Status=2, isTerminal=NO, Elapsed=00:37.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.appleaccount.migrator (AppleAccountMigrator.migrator)
+		Migration Elapsed:00:29 seconds
+
+[2026-11-29 21:27:41 +0000] Status=2, isTerminal=NO, Elapsed=00:39.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.siri.Siri (Siri.migrator)
+		Migration Elapsed:00:30 seconds
+
+[2026-11-29 21:27:42 +0000] Status=4, isTerminal=NO, Elapsed=00:40.
+	Waiting on System App
+
+[2026-11-29 21:27:42 +0000] Status=4, isTerminal=NO, Elapsed=00:40.
+	Waiting on System App
+
+[2026-11-29 21:27:44 +0000] Status=4, isTerminal=NO, Elapsed=00:42.
+	Waiting on System App
+
+[2026-11-29 21:27:44 +0000] Status=4, isTerminal=NO, Elapsed=00:43.
+	Waiting on System App
+
+[2026-11-29 21:27:47 +0000] Status=4, isTerminal=NO, Elapsed=00:46.
+	Waiting on System App
+
+[2026-11-29 21:27:49 +0000] Status=4, isTerminal=NO, Elapsed=00:47.
+	Waiting on System App
+
+[2026-11-29 21:27:50 +0000] Status=4, isTerminal=NO, Elapsed=00:49.
+	Waiting on System App
+
+[2026-11-29 21:27:51 +0000] Status=4, isTerminal=NO, Elapsed=00:50.
+	Waiting on System App
+
+[2026-11-29 21:27:53 +0000] Status=4, isTerminal=NO, Elapsed=00:51.
+	Waiting on System App
+
+[2026-11-29 21:27:57 +0000] Status=4, isTerminal=NO, Elapsed=00:55.
+	Waiting on System App
+
+[2026-11-29 21:28:01 +0000] Status=4, isTerminal=NO, Elapsed=01:00.
+	Waiting on System App
+
+[2026-11-29 21:28:02 +0000] Status=4, isTerminal=NO, Elapsed=01:01.
+	Waiting on System App
+
+[2026-11-29 21:28:03 +0000] Status=4, isTerminal=NO, Elapsed=01:02.
+	Waiting on System App
+
+[2026-11-29 21:28:04 +0000] Status=4, isTerminal=NO, Elapsed=01:02.
+	Waiting on System App
+
+[2026-11-29 21:28:04 +0000] Status=4, isTerminal=NO, Elapsed=01:03.
+	Waiting on System App
+
+[2026-11-29 21:28:05 +0000] Status=4, isTerminal=NO, Elapsed=01:03.
+	Waiting on System App
+
+[2026-11-29 21:28:06 +0000] Status=4, isTerminal=NO, Elapsed=01:04.
+	Waiting on System App
+
+[2026-11-29 21:28:07 +0000] Status=4, isTerminal=NO, Elapsed=01:06.
+	Waiting on System App
+
+[2026-11-29 21:28:07 +0000] Status=4, isTerminal=NO, Elapsed=01:06.
+	Waiting on System App
+
+[2026-11-29 21:28:11 +0000] Status=4, isTerminal=NO, Elapsed=01:10.
+	Waiting on System App
+
+[2026-11-29 21:28:11 +0000] Status=4, isTerminal=NO, Elapsed=01:10.
+	Waiting on System App
+
+[2026-11-29 21:28:11 +0000] Status=4, isTerminal=NO, Elapsed=01:10.
+	Waiting on System App
+
+[2026-11-29 21:28:12 +0000] Status=4, isTerminal=NO, Elapsed=01:11.
+	Waiting on System App
+
+[2026-11-29 21:28:13 +0000] Status=4, isTerminal=NO, Elapsed=01:12.
+	Waiting on System App
+
+[2026-11-29 21:28:15 +0000] Status=4294967295, isTerminal=YES, Elapsed=01:14.
+	Finished
+
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-waiting.png
+picture: watch-waiting.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-group.png
+picture: watch-group.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-player.png
+picture: watch-player.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-summary.png
+picture: watch-summary.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-widgets.png
+picture: watch-widgets.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-pad.png
+picture: watch-pad.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-game.png
+picture: watch-game.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 63563154-B541-4AFC-9F0C-7D5D09BB835C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/shots/watch-gamecard.png
+picture: watch-gamecard.png
+The watch app is still running.
+RESULT: success — the watch app builds, is embedded, and opens on the simulator.
