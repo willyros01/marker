@@ -357,8 +357,11 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
     execFileSync("xcrun", ["simctl", "launch", W, "io.github.willyros01.marker.watchkitapp"]); await d.sleep(5000);
     const seen0 = watchReads();
     await tap('[data-act="watch-mine"]');
-    const t = await waitApp(/Sent\. Open The Marker on your watch|No Apple Watch is paired|The Marker is not on your watch yet|could not be sent|watch link is missing/, 30000); snap("send-to-watch");
-    must(/Sent\. Open The Marker on your watch/i.test(t), "Send to my watch: the iPhone sends the card to the paired Apple Watch");
+    const sent = /Sent\. Open The Marker on your watch/i;
+    const rejected = /No Apple Watch is paired with this iPhone\.|The Marker is not on your watch yet\.|The card could not be sent to your watch\.|This version of The Marker cannot reach the watch:[^.]+\.|The link to your watch is still starting\.|This device cannot send to an Apple Watch\./i;
+    const t = await waitApp(new RegExp(sent.source + "|" + rejected.source), 30000); snap("send-to-watch");
+    if (!sent.test(t)) throw new Error(`Send to my watch: ${t.match(rejected)[0]}`);
+    must(true, "Send to my watch: the iPhone sends the card to the paired Apple Watch");
     let n = 0; for (let i = 0; i < 40 && (n = watchReads() - seen0) < 1; i++) await d.sleep(1500);
     must(n >= 1, "the watch reads the card from The Marker's helper by itself");
     await d.sleep(4000);
@@ -367,6 +370,8 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
     report(`    the watch screen reads: ${words.replace(/\s+/g, " ").slice(0, 200)}`);
     must(/Rex/i.test(words) && /Lou/i.test(words), "the watch shows the card's golfers (Rex and Lou)");
   }
+  // The simulator's JavaScript bridge waits while a native confirmation is open.
+  await d.js("window.confirm = () => true; true");
   await tap('[data-act="caddie-takeover"]');
   const at = await waitApp(/Hole [12]\b/, 30000);
   if (/Hole 1\b/i.test(at)) { await tap('[data-act="next"]'); await waitApp(/Hole 2\b/, 20000); }

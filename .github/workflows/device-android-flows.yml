@@ -6,7 +6,7 @@ name: Device tests - Android flows
 # the scorecard repository is never changed.
 on:
   push:
-    branches: [main]
+    branches: [main, marker-120]
     paths: [build/device/flows-android.mjs, build/device/flows-marker.mjs, build/device/flows-marker-120.mjs, build/device/adb.mjs, build/device/build-test-apk.sh, build/device/build-marker-test-apk.sh, .github/workflows/device-android-flows.yml]
   workflow_dispatch:
     inputs:
