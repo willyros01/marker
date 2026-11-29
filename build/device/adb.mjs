@@ -118,13 +118,19 @@ async function connect(pkg = current) {
   }
   if (!pages.length) throw new Error("could not reach the app's web view");
   cdp = new WebSocket(pages[0].webSocketDebuggerUrl); cdpPid = pid;
-  await new Promise((ok, bad) => { cdp.onopen = ok; cdp.onerror = () => bad(new Error("web view connection failed")); });
+  /* 29 Nov 2026: never wait forever (F2 once ended the whole test run silently, waiting here). */
+  await new Promise((ok, bad) => { const t = setTimeout(() => { cdp = null; bad(new Error("web view connection failed")); }, 15000); cdp.onopen = () => { clearTimeout(t); ok(); }; cdp.onerror = () => { clearTimeout(t); cdp = null; bad(new Error("web view connection failed")); }; });
   return cdp;
 }
 export async function js(expression) {
   const ws = await connect();
   const id = ++seq;
-  const reply = new Promise((ok) => { const h = (ev) => { const m = JSON.parse(ev.data); if (m.id === id) { ws.removeEventListener("message", h); ok(m); } }; ws.addEventListener("message", h); });
+  /* 29 Nov 2026: an answer that never comes (the page was replaced) is retried by the caller, never awaited forever. */
+  const reply = new Promise((ok, bad) => {
+    const h = (ev) => { const m = JSON.parse(ev.data); if (m.id === id) { clearTimeout(t); ws.removeEventListener("message", h); ok(m); } };
+    const t = setTimeout(() => { ws.removeEventListener("message", h); try { ws.close(); } catch {} if (cdp === ws) cdp = null; bad(new Error("the app did not answer")); }, 20000);
+    ws.addEventListener("message", h);
+  });
   ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
   const m = await reply;
   if (m.result && m.result.exceptionDetails) throw new Error(`in the app: ${m.result.exceptionDetails.text}`);
