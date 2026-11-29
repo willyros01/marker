@@ -1,13 +1,13 @@
 {
   "workflow": "Marker Android APK",
   "branch": "main",
-  "run_id": 42105510750,
-  "run_number": 39,
-  "source_sha": "3c1a731c0c7fdee1985b28f24fecb6bd8a40b740",
-  "version": "1.1.0",
+  "run_id": 46311956566,
+  "run_number": 40,
+  "source_sha": "c21b8dd546ad2406d4ba5143d45261985bf15931",
+  "version": "1.2.0",
   "outcome": "success",
-  "artifact_id": 13452610927,
-  "apk_name": "marker.v1.1.0.apk",
-  "run_url": "https://github.com/willyros01/marker/actions/runs/42105510750",
-  "reported_at": "2026-11-05T20:43:58.346Z"
+  "artifact_id": 15330034296,
+  "apk_name": "marker.v1.2.0.apk",
+  "run_url": "https://github.com/willyros01/marker/actions/runs/46311956566",
+  "reported_at": "2026-11-29T21:25:47.665Z"
 }
