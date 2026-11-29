@@ -33,8 +33,8 @@ const report = (s) => { console.log(s); fs.appendFileSync(`${OUT}/report.txt`, s
 let step = 300, pass = 0, fail = 0;
 const snap = (name) => { const f = `${String(++step)}-${name}.png`; try { d.shot(`${OUT}/${f}`); report(`    screenshot ${f}`); } catch {} };
 const disc = () => { try { d.disconnect && d.disconnect(); } catch {} };
-/* Stop at once when the app itself cannot be installed or opened: every later
-   check would only wait out its time and fail the same way (29 Nov 2026). */
+/* Stop at the first failure (Willy, 29 Nov 2026): the whole run is repeated
+   after the fix anyway, so the later checks are not tried. */
 let broken = "";
 async function flow(id, what, fn) {
   report(`\n${id}  ${where}: ${what}`);
@@ -44,7 +44,8 @@ async function flow(id, what, fn) {
     fail++; snap(`${id}-failed`);
     const m = String(e.message || e);
     report(`FAIL  ${id}  ${what}  —  ${m.slice(0, 600)}`);
-    if (/simctl install|Unable to Install|INSTALL_FAILED|failed to install|could not reach the app's web view/.test(m)) broken = "the app could not be installed or opened on this phone (see the first failure)";
+    /* Willy, 29 Nov 2026: stop at the first failure; the run is repeated anyway. */
+    broken = `stopped after the first failure (${id})`;
   }
 }
 /* A tap, then a short pause for the screen to redraw (the drivers' own pause
