@@ -1,0 +1,70 @@
+Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on
+iPhone simulator 3682A221-CF68-4E48-8D37-06AD2A667FFA
+Test copy: /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+Web Inspector socket (iPhone): /private/tmp/com.apple.launchd.ctZi7ycNzS/com.apple.webinspectord_sim.socket
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+SKIPPED  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  passed in an earlier run today
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+SKIPPED  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  passed in an earlier run today
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+SKIPPED  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  passed in an earlier run today
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+SKIPPED  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  passed in an earlier run today
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate io.github.willyros01.marker.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "io.github.willyros01.marker" failed. found nothing to terminate
+	found nothing to terminate
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7E6D7382-1053-4D72-9F77-AB04A6877E4C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/301-member-caddie-code.png
+    screenshot 301-member-caddie-code.png
+    ok: this phone gets a caddie code from Who's playing (ETYARL)
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7E6D7382-1053-4D72-9F77-AB04A6877E4C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/302-member-sees-caddie-scores.png
+    screenshot 302-member-sees-caddie-scores.png
+    ok: the caddie (in the browser) scores hole 1 and this phone shows it
+    ok: the iPhone shows Send to my watch while the caddie scores
+    ok: the native WatchLink plugin receives a six-digit follow code
+    ok: the native WatchLink plugin receives the test helper address
+    ok: the native WatchLink plugin receives the course and Firebase key
+    ok: the native WatchLink code matches the card's follow code
+    ok: Send to my watch is shown on the follow screen
+    ok: the follow screen sends the same card and helper address
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7E6D7382-1053-4D72-9F77-AB04A6877E4C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/303-watch-unpaired-message.png
+    screenshot 303-watch-unpaired-message.png
+    ok: this phone takes the card back and carries on at hole 2
+    ok: this phone gets a six-number follow code (953147)
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7E6D7382-1053-4D72-9F77-AB04A6877E4C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/304-member-follow-code.png
+    screenshot 304-member-follow-code.png
+    ok: the follow screen on the iPhone has Send to my watch
+    ok: the follower (in the browser) sees the card read-only
+    ok: this phone's scores on hole 2 reach the follower by themselves
+    ok: this phone gets a caddie code mid-round from the Menu (DRVWZ2)
+    ok: the caddie joins on hole 3, after the scores so far
+    ok: the mid-round caddie's scores reach this phone and the follower
+    ok: the round is ended from the Menu without posting
+PASS  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+
+MARKER 1.2.0 RESULT (iPhone): 1 passed, 7 skipped (passed earlier), 0 failed
