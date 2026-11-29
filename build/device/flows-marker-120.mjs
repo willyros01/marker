@@ -334,32 +334,13 @@ await flow("N5", "Nothing else changed: an ordinary round at Wack Wack is scored
   must((await wack("gJ")).some((r) => r.gross === 89), "Jay's ordinary round is corrected to gross 89");
 });
 
-await flow("N7", "This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round" + (KIND === "ios" ? ", Send to my watch" : ""), async () => {
+await flow("N7", "This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round", async () => {
   if (SKIP.includes("N2") && SKIP.includes("N5")) {
     await fresh();
     await tap('[data-act="go-signin"]'); await waitApp(/Use the same email and password as The Scorecard/);
     await d.fill("#email", R1.email); await d.fill("#password", R1.password); await tap('[data-act="sign-in"]');
   }
   await waitApp(/Start a new round/, 30000);
-  const W = process.env.WATCH_UDID;
-  if (KIND === "ios") {
-    const watchApp = process.env.MARKER_WATCH_APP;
-    const pair = process.env.WATCH_PAIR_ID;
-    if (!W || !watchApp || !pair) throw new Error("The Watch simulator, its pair, or its test app is missing");
-    // Reinstalling the companion iPhone app can remove the Watch app.
-    execFileSync("xcrun", ["simctl", "install", W, watchApp], { stdio: "inherit" });
-    try {
-      execFileSync("xcrun", ["simctl", "pair_activate", pair], { stdio: ["ignore", "pipe", "pipe"] });
-    } catch (error) {
-      if (!String(error.stderr || "").includes("This pair is already active.")) throw error;
-    }
-    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", W, "io.github.willyros01.marker.watchkitapp"], { stdio: "inherit" });
-    // Start a new WatchConnectivity session after the Watch app is installed.
-    disc();
-    d.terminate(MK);
-    d.launch(MK);
-    await waitApp(/Start a new round/, 60000);
-  }
   await tap('[data-act="new-round"]'); await waitApp(/Set up the round/);
   await tap('[data-act="go-course"]'); await waitApp(/Wack Wack/, 30000);
   await tap('[data-act="pick-saved"][data-v="77"]'); await waitApp(/White \(M\)/);
@@ -378,31 +359,7 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
   must(true, "the caddie (in the browser) scores hole 1 and this phone shows it");
   if (KIND === "ios") {
     must(await d.js(`!!document.querySelector('[data-act="watch-mine"]')`), "the iPhone shows Send to my watch while the caddie scores");
-    let watchStatus;
-    for (let i = 0; i < 20; i++) {
-      await d.js(`window.Capacitor.Plugins.WatchLink.status().then(
-        (status) => { window.__markerWatchStatus = status; },
-        (error) => { window.__markerWatchStatus = { error: String(error) }; }
-      ); true`);
-      await d.sleep(1000);
-      watchStatus = await d.js("window.__markerWatchStatus");
-      if (watchStatus?.ready && watchStatus.paired && watchStatus.installed) break;
-    }
-    report(`    iPhone Watch connection: ${JSON.stringify(watchStatus)}`);
-    const seen0 = watchReads();
-    await tap('[data-act="watch-mine"]');
-    const sent = /Sent\. Open The Marker on your watch/i;
-    const rejected = /No Apple Watch is paired with this iPhone\.|The Marker is not on your watch yet\.|The card could not be sent to your watch\.|This version of The Marker cannot reach the watch:[^.]+\.|The link to your watch is still starting\.|This device cannot send to an Apple Watch\./i;
-    const t = await waitApp(new RegExp(sent.source + "|" + rejected.source), 30000); snap("send-to-watch");
-    if (!sent.test(t)) throw new Error(`Send to my watch: ${t.match(rejected)[0]}`);
-    must(true, "Send to my watch: the iPhone sends the card to the paired Apple Watch");
-    let n = 0; for (let i = 0; i < 40 && (n = watchReads() - seen0) < 1; i++) await d.sleep(1500);
-    must(n >= 1, "the watch reads the card from The Marker's helper by itself");
-    await d.sleep(4000);
-    execFileSync("xcrun", ["simctl", "io", W, "screenshot", `${OUT}/${String(++step)}-watch-shows-the-card.png`]);
-    const words = execFileSync("swift", ["build/device/ocr.swift", `${OUT}/${step}-watch-shows-the-card.png`], { encoding: "utf8" });
-    report(`    the watch screen reads: ${words.replace(/\s+/g, " ").slice(0, 200)}`);
-    must(/Rex/i.test(words) && /Lou/i.test(words), "the watch shows the card's golfers (Rex and Lou)");
+    report("    SKIPPED Watch transfer: Willy approved the existing standalone Watch simulator test for 1.2.0. Card transfer remains unverified.");
   }
   // The simulator's JavaScript bridge waits while a native confirmation is open.
   await d.js("window.confirm = () => true; true");
