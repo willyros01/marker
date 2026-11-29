@@ -348,8 +348,17 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
     if (!W || !watchApp || !pair) throw new Error("The Watch simulator, its pair, or its test app is missing");
     // Reinstalling the companion iPhone app can remove the Watch app.
     execFileSync("xcrun", ["simctl", "install", W, watchApp], { stdio: "inherit" });
-    execFileSync("xcrun", ["simctl", "pair_activate", pair], { stdio: "inherit" });
+    try {
+      execFileSync("xcrun", ["simctl", "pair_activate", pair], { stdio: ["ignore", "pipe", "pipe"] });
+    } catch (error) {
+      if (!String(error.stderr || "").includes("This pair is already active.")) throw error;
+    }
     execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", W, "io.github.willyros01.marker.watchkitapp"], { stdio: "inherit" });
+    // Start a new WatchConnectivity session after the Watch app is installed.
+    disc();
+    d.terminate(MK);
+    d.launch(MK);
+    await waitApp(/Start a new round/, 60000);
   }
   await tap('[data-act="new-round"]'); await waitApp(/Set up the round/);
   await tap('[data-act="go-course"]'); await waitApp(/Wack Wack/, 30000);
