@@ -7,6 +7,7 @@ import { client } from "../../worker/src/firestore.js";
 import * as caddie from "../../worker/src/caddie.js";
 import * as follow from "../../worker/src/follow.js";
 import * as game from "../../worker/src/game.js";
+import * as fix from "../../worker/src/correct.js";
 import { Refusal } from "../../worker/src/post.js";
 
 const fs = client({ project: process.env.PROJECT || "demo-marker", base: "http://127.0.0.1:8080/v1", token: async () => "owner" });
@@ -27,6 +28,12 @@ const routes = {
   "/follow/game": (w, b) => follow.gameStart(fs, w, { card: b.card, liveId: b.liveId || null }),
   "/follow/game-create": (w, b) => game.create(fs, w, b),
   "/follow/game-join": (w, b) => game.join(fs, w, b.code),
+  /* Correcting and re-posting a posted card (phone tests, 1.2.0). */
+  "/correctable": async (w) => ({ cards: await fix.correctable(fs, w) }),
+  "/correction-card": (w, b) => fix.cardForCorrection(fs, w, b.cardId),
+  "/correct": (w, b) => fix.correct(fs, w, b),
+  "/my-cards": (w) => fix.myCards(fs, w),
+  "/delete-rounds": (w, b) => fix.deleteRounds(fs, w, b.cardId),
 };
 http.createServer(async (req, res) => {
   const h = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Content-Type": "application/json" };

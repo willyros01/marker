@@ -241,3 +241,21 @@ test("U31 a golfer who joined on the 3rd hole: missed holes need no score; 14+ h
   const lc = card.liveCard({ setup: { course, tee, order: c.order, players: c.players.map((p) => ({ name: p.name, ch: p.ch, ...(p.from ? { from: p.from } : {}) })) }, scores: { 3: c.players[3].scores } });
   assert.ok(card.totals(lc, 3).complete);
 });
+
+test("1.2.0: a posted card's missed holes become 'not played' again when it is opened to correct or re-post", () => {
+  const order = [10, 11, 12, 13, 14, 15, 16, 17, 18, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  assert.equal(card.fromMissed(order, [10, 11]), 2);
+  assert.equal(card.fromMissed(order, ["10"]), 1);
+  assert.equal(card.fromMissed(order, []), 0);
+  assert.equal(card.fromMissed(order, undefined), 0);
+  const c = { order, players: [{ name: "J", from: card.fromMissed(order, [10, 11]), scores: Object.fromEntries(order.slice(2).map((n) => [n, 5])) }] };
+  assert.deepEqual(card.missedOf(c, c.players[0]), [10, 11]);
+  assert.ok(card.holeComplete(c, 10));
+});
+
+test("1.2.0: the hole screen shortens Golf Club and Golf Course to G. C.", () => {
+  assert.equal(card.shortCourse("Lakeview Golf Club"), "Lakeview G. C.");
+  assert.equal(card.shortCourse("Royal Ontario Golf Course"), "Royal Ontario G. C.");
+  assert.equal(card.shortCourse("Wack Wack Golf and Country Club"), "Wack Wack Golf and Country Club");
+  assert.equal(card.shortCourse("Wack Wack — East"), "Wack Wack — East");
+});

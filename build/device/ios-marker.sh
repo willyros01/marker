@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# The Marker on the iPhone simulator (1.2.0, Willy's rule: every fix is tapped
+# through on the iPhone simulator and the Android emulator). A TEST copy that
+# talks only to the Firebase emulators and the local helper stand-in on this
+# machine, driven through Safari's Web Inspector. Nothing live is touched.
+set -Euo pipefail
+ROOT="$PWD"; OUT="$ROOT/out-ios-marker"; mkdir -p "$OUT"
+rm -rf /tmp/mk && mkdir -p /tmp/mk && git archive HEAD | tar -x -C /tmp/mk && cd /tmp/mk
+bash build/ios-project.sh > /tmp/mkproj.log 2>&1 || { tail -40 /tmp/mkproj.log; echo "RESULT: the Xcode project could not be made"; exit 1; }
+python3 - <<'PY'
+from pathlib import Path
+import json
+st = Path('www/store.js'); t = st.read_text()
+old = 'new URLSearchParams(location.search).has("emulators")'
+assert t.count(old) == 1, 'emulator switch not found'
+t = t.replace(old, 'true /* device test copy: emulators only */', 1)
+assert t.count('projectId: "demo-marker"') == 1
+t = t.replace('projectId: "demo-marker"', 'projectId: "demo-scorecard"', 1)
+st.write_text(t)
+c = json.load(open('capacitor.config.json')); c.setdefault('ios', {})['webContentsDebuggingEnabled'] = True
+json.dump(c, open('capacitor.config.json', 'w'), indent=2)
+print('Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on')
+PY
+npx cap copy ios > /tmp/mkcopy.log 2>&1 || { tail -20 /tmp/mkcopy.log; exit 1; }
+grep -q '"webContentsDebuggingEnabled": true' ios/App/App/capacitor.config.json || { echo "RESULT: Web Inspector not switched on in the test copy"; exit 1; }
+plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/App/Info.plist
+UDID="$(xcrun simctl list devices available -j | node -e '
+  const d=JSON.parse(require("fs").readFileSync(0)).devices; let best=null;
+  for (const [rt,list] of Object.entries(d)) if (/iOS/.test(rt)) for (const x of list) if (/^iPhone \d+$/.test(x.name)) best=x;
+  console.log(best.udid);')"
+export UDID
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath /tmp/ddm \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES build > /tmp/xcbm.log 2>&1 || { tail -60 /tmp/xcbm.log; echo "RESULT: the test copy did not build"; exit 1; }
+APP="$(find /tmp/ddm/Build/Products -maxdepth 2 -name 'App.app' -path '*iphonesimulator*' | head -1)"
+echo "Test copy: $APP"
+xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b > /dev/null
+SOCK="$(lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/com.apple.launchd[^ ]*/com.apple.webinspectord_sim.socket' | head -1)"
+echo "Web Inspector socket: ${SOCK:-not found}"
+nohup ios_webkit_debug_proxy -s "unix:$SOCK" -F > /tmp/iwdp.log 2>&1 &
+sleep 3
+cd "$ROOT"
+node build/device/flows-marker-120.mjs ios "$OUT" "$APP"

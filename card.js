@@ -70,6 +70,15 @@ export const LATE_MIN = 14;
 export const missedHole = (card, pl, n) => (Number(pl.from) || 0) > card.order.indexOf(n) && !entered(pl.scores[n]);
 export const missedOf = (card, pl) => card.order.filter((n) => missedHole(card, pl, n));
 export const joinedOn = (card, pl) => ((Number(pl.from) || 0) > 0 ? card.order[Number(pl.from)] : null);
+/* 1.2.0: a posted card keeps a late golfer's missed holes as a list; opening it
+   again (correct or re-post) turns that back into `from`, so those holes show
+   as not played instead of waiting for a score. */
+export const fromMissed = (order, missed) => {
+  const at = (Array.isArray(missed) ? missed : []).map((n) => order.indexOf(Number(n))).filter((i) => i >= 0);
+  return at.length ? Math.max(...at) + 1 : 0;
+};
+/* 1.2.0 (Willy, 6 Nov 2026): the hole screen is narrow on an iPhone. */
+export const shortCourse = (name) => String(name || "").replace(/\bGolf\s+(Club|Course)\b/gi, "G. C.");
 /* Par plus the strokes the golfer receives on the hole. */
 export const netPar = (par, ch, si) => Number(par) + strokesOn(ch, si);
 

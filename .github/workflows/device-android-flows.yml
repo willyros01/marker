@@ -7,7 +7,7 @@ name: Device tests - Android flows
 on:
   push:
     branches: [main]
-    paths: [build/device/flows-android.mjs, build/device/flows-marker.mjs, build/device/adb.mjs, build/device/build-test-apk.sh, build/device/build-marker-test-apk.sh, .github/workflows/device-android-flows.yml]
+    paths: [build/device/flows-android.mjs, build/device/flows-marker.mjs, build/device/flows-marker-120.mjs, build/device/adb.mjs, build/device/build-test-apk.sh, build/device/build-marker-test-apk.sh, .github/workflows/device-android-flows.yml]
   workflow_dispatch:
     inputs:
       scorecard_ref:
@@ -55,6 +55,8 @@ jobs:
           nohup firebase emulators:start --only firestore,auth --project demo-scorecard > /tmp/emulators.log 2>&1 &
           for i in $(seq 1 60); do curl -s 127.0.0.1:8080 > /dev/null && curl -s 127.0.0.1:9099 > /dev/null && break; sleep 2; done
           curl -s 127.0.0.1:9099 > /dev/null && echo "emulators up"
+          cd "$GITHUB_WORKSPACE" && PROJECT=demo-scorecard nohup node test/ui/caddie-server.mjs > /tmp/helper.log 2>&1 &
+          sleep 2; curl -s -X POST 127.0.0.1:8788/nothing && echo " (helper stand-in up)"
       - name: Allow the emulator to use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -69,9 +71,10 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           script: |
-            adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9099 tcp:9099
+            adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9099 tcp:9099 && adb reverse tcp:8788 tcp:8788
             node build/device/flows-android.mjs out sca/android/app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee run.log
             node build/device/flows-marker.mjs out /tmp/marker-test.apk sca/android/app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee -a run.log
+            node build/device/flows-marker-120.mjs android out /tmp/marker-test.apk 2>&1 | tee -a run.log
             if grep -q '^FAIL' run.log; then echo 'A device flow failed (see FAIL above)'; exit 1; fi
       - name: Save the report and screenshots to the ci-logs branch
         if: always()
