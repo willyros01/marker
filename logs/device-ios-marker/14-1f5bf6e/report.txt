@@ -1,0 +1,41 @@
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+    screenshot 301-hole-1-short-name.png
+    ok: the hole screen reads "LAKEVIEW G. C. · BLUE · HOLE 1 OF 18"
+    screenshot 302-jay-joins-on-hole-3.png
+    screenshot 303-totals-with-late-golfer.png
+    ok: the totals say Jay's missed holes count as net par
+    helper: card mx29… posted
+    ok: Rex's round is in The Scorecard, gross 90
+    ok: Jay's round is in, gross 104, holes 1 and 2 at net par (4,4,6)
+PASS  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+SKIPPED  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  passed in an earlier run today
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+SKIPPED  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  passed in an earlier run today
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+SKIPPED  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  passed in an earlier run today
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch
+    screenshot 304-member-caddie-code.png
+    ok: this phone gets a caddie code from Who's playing (KWSZSS)
+    screenshot 305-member-sees-caddie-scores.png
+    ok: the caddie (in the browser) scores hole 1 and this phone shows it
+    ok: the iPhone shows Send to my watch while the caddie scores
+    screenshot 306-send-to-watch.png
+    screenshot 307-N7-failed.png
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch  —  Send to my watch: The Marker is not on your watch yet.
+
+MARKER 1.2.0 RESULT (iPhone): 1 passed, 6 skipped (passed earlier), 1 failed
