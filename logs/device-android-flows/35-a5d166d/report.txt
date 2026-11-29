@@ -1,0 +1,63 @@
+
+M1  The Marker: Rex signs in, scores 18 holes for himself and Jay, and posts the card
+    screenshot 101-marker-start.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 102-marker-signed-in.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 103-marker-setup.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 104-marker-players.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 105-marker-hole-9.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 106-marker-totals.png  (in front: io.github.willyros01.marker/.MainActivity)
+    screenshot 107-marker-posted.png  (in front: io.github.willyros01.marker/.MainActivity)
+PASS  M1
+
+M2  The worker posts the card into The Scorecard: two rounds, gross 90 and 108, in one commit
+    worker: card mx25… posted
+    worker result: {"posted":1,"refused":0,"left":0}
+    database: Rex gross 90, Jay gross 108, entered via marker
+PASS  M2
+
+M3  Rex opens The Scorecard: the Marker round is in his rounds
+    screenshot 108-scorecard-my-rounds.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  M3
+
+MARKER RESULT: 3 passed, 0 failed
+
+N1  Android: Forgot password sends an email whose link opens The Scorecard to choose a new password
+    ok: with no email typed, the app asks for the email first and sends nothing
+    screenshot 301-forgot-password-sent.png
+    ok: the app names the email to look for
+    ok: the app says The Scorecard asks for the new password
+    ok: the email stays in its box after the email is sent
+    ok: one email was sent (1)
+    ok: it is a sign-in link, not Firebase's password page (EMAIL_SIGNIN)
+    ok: the link goes to The Scorecard's join page, marked as a password change
+PASS  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password
+
+N6  Android: This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working
+    ok: the first screen, not signed in, has the Caddie icon
+    ok: the member (in the browser) gets a caddie code (H2QGY8)
+    screenshot 302-caddie-joined.png
+    ok: this phone joins as the caddie with the code typed loosely
+    ok: the caddie's phone says the scores reached the golfer, and the member sees them arrive
+    screenshot 303-caddie-finished.png
+    ok: the caddie has no Post button
+    ok: the caddie's phone confirms the card went back, and clears it
+    ok: the member's card has all 18 scores from this phone (72 each)
+    screenshot 304-N6-failed.png
+FAIL  N6  This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working  —  no button [data-act="who"][data-v="0"]; the app shows: HOLE-BY-HOLE SCORECARD The Marker The golfer has taken the card back. Thank you. Sign in with The Scorecard Pick golfers from your groups. Scores are posted for them. Play without an account Type the players' names. Keep and share the card; nothing is posted. Caddie Follow Support Privacy v1.2.0
+
+N2  Android: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+FAIL  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  not tried: stopped after the first failure (N6)
+
+N3  Android: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+FAIL  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  not tried: stopped after the first failure (N6)
+
+N4  Android: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+FAIL  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  not tried: stopped after the first failure (N6)
+
+N5  Android: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+FAIL  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  not tried: stopped after the first failure (N6)
+
+N7  Android: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round  —  not tried: stopped after the first failure (N6)
+
+MARKER 1.2.0 RESULT (Android): 1 passed, 6 failed
