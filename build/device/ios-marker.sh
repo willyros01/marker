@@ -49,22 +49,19 @@ print('watch test copy: reads the test system on this machine')
 PY
   plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/MarkerWatch/Info.plist
 fi
-PHONE_RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("platform")=="iOS" and x.get("isAvailable")];print(r[-1]["identifier"])')"
-PHONE_DT="$(xcrun simctl list devicetypes -j | python3 -c '
-import json,re,sys
-t=[x for x in json.load(sys.stdin)["devicetypes"] if re.fullmatch(r"iPhone \d+", x["name"])]
-t.sort(key=lambda x: int(x["name"].split()[1])); print(t[-1]["identifier"])')"
-UDID="$(xcrun simctl create "Marker iPhone" "$PHONE_DT" "$PHONE_RT")"
+# The iPhone and Apple Watch simulators GitHub's Mac already has, set up and
+# paired (29 Nov 2026: a newly made iPhone never opened its inspection
+# connection; the ready-made ones always have).
+read -r UDID WATCH_UDID <<< "$(xcrun simctl list pairs -j | python3 -c '
+import json, re, sys
+pairs = json.load(sys.stdin)["pairs"].values()
+ok = [p for p in pairs if re.fullmatch(r"iPhone \d+", p["phone"]["name"])]
+ok.sort(key=lambda p: ("Ultra" not in p["watch"]["name"], p["phone"]["name"]))
+print(ok[0]["phone"]["udid"], ok[0]["watch"]["udid"]) if ok else print("")')"
+[ -n "$UDID" ] || { echo "RESULT: this Mac has no ready-made iPhone paired with an Apple Watch"; exit 1; }
+[ "$LIVE" = 1 ] && WATCH_UDID=""
 export UDID
-WATCH_UDID=""
-if [ "$LIVE" != 1 ]; then
-  WATCH_RT="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("platform")=="watchOS" and x.get("isAvailable")];print(r[-1]["identifier"] if r else "")')"
-  WATCH_DT="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys;t=[x for x in json.load(sys.stdin)["devicetypes"] if "Apple Watch" in x["name"] and "Ultra" in x["name"]];print(t[-1]["identifier"] if t else "")')"
-  [ -n "$WATCH_RT" ] && [ -n "$WATCH_DT" ] || { echo "RESULT: this Mac has no Apple Watch simulator"; exit 1; }
-  WATCH_UDID="$(xcrun simctl create "Marker Watch" "$WATCH_DT" "$WATCH_RT")"
-  xcrun simctl pair "$WATCH_UDID" "$UDID" > /dev/null || { echo "RESULT: the iPhone and the Apple Watch simulators could not be paired"; exit 1; }
-  echo "iPhone and Apple Watch simulators paired"
-fi
+echo "iPhone simulator $UDID${WATCH_UDID:+, paired Apple Watch simulator $WATCH_UDID}"
 export WATCH_UDID
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath /tmp/ddm MARKETING_VERSION=1.2.0 CURRENT_PROJECT_VERSION=1 \
   CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES build > /tmp/xcbm.log 2>&1 || { tail -60 /tmp/xcbm.log; echo "RESULT: the test copy did not build"; exit 1; }
