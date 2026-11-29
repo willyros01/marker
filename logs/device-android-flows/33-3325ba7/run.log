@@ -1,0 +1,139 @@
+
+F1  Invitation for Ivy on a fresh phone: Terms, create account, 'Yes, that's me — join', lands in Saturday Group
+adb: error: listener 'tcp:9222' not found
+    screenshot 01-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 02-invited-create-account.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 03-joining-as-ivy.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 04-in-the-group.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    database: Ivy is a member of Saturday Group, linked to her golfer
+PASS  F1
+
+F2  Application on a fresh phone (Auto): apply in the app, open the approval link, Create your password, lands in the public group
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 05-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 06-apply-form.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 07-after-send.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 08-F2-failed.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+FAIL  F2  —  after Send my application: waited for /Check your email/; the app shows: The Scorecard GETTING STARTED A+ Auto · day Signed out Sign in EMAIL PASSWORD Sign in Forgot the password Become a member or request a group I have a code User guide · Support · Privacy · Terms The Scorecard v2.31.5-android.1
+    last app messages:
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 270985ms for connection
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.presencemanager.service.PresenceManagerPresenceReportService in 280985ms for start-requested
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 290985ms for start-requested
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 300985ms for start-requested
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 310985ms for connection
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 320985ms for connection
+      I/ActivityManager(  523): Start proc 5868:com.google.android.gms.persistent/u0a131 for service {com.google.android.gms/com.google.android.gms.chimera.PersistentBoundBrokerService}
+      W/ActivityManager(  523): Rescheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 951ms for other
+      W/ActivityManager(  523): Rescheduling restart of crashed service com.google.android.gms/.icing.service.IndexWorkerService in 10951ms for other
+      W/ActivityManager(  523): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsBoundBrokerService in 20951ms for other
+      W/ActivityManager(  523): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsApiService in 30951ms for other
+      W/ActivityManager(  523): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 40951ms for other
+      I/ActivityManager(  523): Flag disabled. Ignoring finishAttachApplication from uid: 10131. pid: 5868
+      I/ActivityManager(  523): Killing 4435:com.google.android.gms.ui/u0a131 (adj 500): Can't deliver broadcast
+      I/libprocessgroup(  523): Successfully killed process cgroup uid 10131 pid 4435 in 5ms
+      W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.UiIntentOperationService in 50524ms for start-requested
+      I/ActivityManager(  523): Start proc 5973:com.google.android.gms/u0a131 for service {com.google.android.gms/com.google.android.gms.nearby.sharing.SharingTileService}
+      W/ActivityManager(  523): Rescheduling restart of crashed service com.google.android.gms/.chimera.UiIntentOperationService in 563ms for other
+      I/ActivityManager(  523): Flag disabled. Ignoring finishAttachApplication from uid: 10131. pid: 5973
+      W/ActivityManager(  523): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+      W/ActivityManager(  523): Unbind failed: could not find connection for android.os.BinderProxy@619d189
+      I/ActivityManager(  523): Start proc 6083:com.google.android.gms.ui/u0a131 for service {com.google.android.gms/com.google.android.gms.chimera.UiIntentOperationService}
+      I/ActivityManager(  523): Flag disabled. Ignoring finishAttachApplication from uid: 10131. pid: 6083
+      W/ActivityManager(  523): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+      
+
+F3  Someone else (Rex) is signed in; an invitation for Jay arrives: the app asks whether it is for him
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 09-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 10-rex-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 11-is-this-for-you.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F3
+
+F4  item 1: Rex (plays as his own golfer) is signed in; an invitation for Jay arrives: signed out by itself, no question; Jay joins
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 12-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 13-rex-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 14-signed-out-by-itself.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 15-joined.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F4
+
+F5  item 8: the group owner (no golfer of his own) is signed in; invitation; 'No, it's for someone else': no box over Join; the new person joins
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 16-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 17-is-this-for-you.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 18-welcome-no-box.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 19-joined.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F5
+
+F6  item 7: signed in with a box open; an invitation link arrives: the box closes and the link's screen shows
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 20-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 21-box-open.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 22-link-screen.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F6
+
+F7  item 11: applying with a wrong email: a pop-up in the middle stays until OK; then the email box is outlined
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 23-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 24-pop-up.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 25-after-ok.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F7
+
+F8  Public only: Pia deletes her account on the phone (Summary, Delete my account); after the deletion job her golfer, name and rounds are gone, with a backup
+args: [-p, io.github.willyros01.scorecard, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.scorecard"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.scorecard"
+data="android.intent.category.LAUNCHER"
+    screenshot 26-terms.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 27-pia-signed-in.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 28-delete-warning.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+    screenshot 29-after-delete.png  (in front: io.github.willyros01.scorecard/.MainActivity)
+PASS  F8
+
+RESULT: 7 passed, 1 failed
