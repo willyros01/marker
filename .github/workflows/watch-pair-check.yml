@@ -1,0 +1,36 @@
+name: Apple Watch pairing check (simulators)
+
+# One short check (Willy, 29 Nov 2026): can an iPhone simulator paired with an
+# Apple Watch simulator pass The Marker's "Send to my watch" to the watch?
+# Changes nothing; nothing live is touched. Pictures are attached to the run.
+on:
+  push:
+    branches: [watch-pair-check]
+    paths: [build/device/watch-pair.sh, build/device/watch-pair.mjs, .github/workflows/watch-pair-check.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pair:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web Inspector bridge
+        run: brew install ios-webkit-debug-proxy > /dev/null 2>&1 || brew install ios-webkit-debug-proxy
+      - name: Pair an iPhone and an Apple Watch simulator, then Send to my watch
+        run: bash build/device/watch-pair.sh 2>&1 | tee run.log; grep -E "RESULT|changed|status|answer" run.log >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-pair-shots
+          path: shots/
+          retention-days: 7
