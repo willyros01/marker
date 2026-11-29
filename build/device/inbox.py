@@ -14,7 +14,7 @@ user, pw = os.environ["GMAIL_USER"], os.environ["GMAIL_PASS"].replace(" ", "")
 JOIN = "https://www.cuberoot-systems.com/scorecard/join/"
 
 def find():
-    m = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+    m = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=30)   # never wait forever
     m.login(user, pw)
     try:
         for box in ("INBOX", "[Gmail]/Spam"):

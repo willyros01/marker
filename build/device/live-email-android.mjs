@@ -30,3 +30,6 @@ try {
   try { console.log(d.logcat().split("\n").slice(-25).join("\n")); } catch {}
   process.exitCode = 1;
 }
+/* The connection to the phone's screen stays open; end here, or the test
+   never finishes (29 Nov: it hung 30 minutes after passing). */
+setTimeout(() => process.exit(process.exitCode || 0), 500);
