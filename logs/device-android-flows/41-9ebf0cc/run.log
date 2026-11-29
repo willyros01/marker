@@ -1,0 +1,57 @@
+Test golfers and group set up (The Scorecard checks are skipped in this Marker run, Willy 29 Nov 2026)
+
+N1  Android: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  Android: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  Android: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  Android: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+SKIPPED  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  passed in an earlier run today
+
+N3  Android: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+SKIPPED  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  passed in an earlier run today
+
+N4  Android: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+SKIPPED  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  passed in an earlier run today
+
+N5  Android: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+args: [-p, io.github.willyros01.marker, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "io.github.willyros01.marker"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="io.github.willyros01.marker"
+data="android.intent.category.LAUNCHER"
+adb: error: listener 'tcp:9222' not found
+    ok: a course name without "Golf Club" is shown in full ("WACK WACK — EAST · WHITE (M) · HOLE 1 OF 18")
+    screenshot 301-ordinary-round-totals.png
+    ok: no missed-hole note on an ordinary card
+    helper: card mx28… posted
+    ok: Jay's ordinary round is in The Scorecard, gross 90
+    ok: the new card is in The Scorecard's list of posted cards
+    screenshot 302-ordinary-correction-saved.png
+    ok: Jay's ordinary round is corrected to gross 89
+PASS  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+
+N7  Android: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+    screenshot 303-member-caddie-code.png
+    ok: this phone gets a caddie code from Who's playing (UWFSMX)
+    screenshot 304-member-sees-caddie-scores.png
+    ok: the caddie (in the browser) scores hole 1 and this phone shows it
+    ok: this phone takes the card back and carries on at hole 2
+    ok: this phone gets a six-number follow code (902042)
+    screenshot 305-member-follow-code.png
+    ok: the follower (in the browser) sees the card read-only
+    ok: this phone's scores on hole 2 reach the follower by themselves
+    ok: this phone gets a caddie code mid-round from the Menu (Z2QCB5)
+    ok: the caddie joins on hole 3, after the scores so far
+    ok: the mid-round caddie's scores reach this phone and the follower
+    ok: the round is ended from the Menu without posting
+PASS  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+
+MARKER 1.2.0 RESULT (Android): 2 passed, 6 skipped (passed earlier), 0 failed
