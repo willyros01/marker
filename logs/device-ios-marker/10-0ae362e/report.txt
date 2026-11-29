@@ -1,0 +1,14 @@
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+    screenshot 301-hole-1-short-name.png
+    ok: the hole screen reads "LAKEVIEW G. C. · BLUE · HOLE 1 OF 18"
+    screenshot 302-jay-joins-on-hole-3.png

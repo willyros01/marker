@@ -1,0 +1,32 @@
+Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on
+watch test copy: reads the test system on this machine
+iPhone simulator 3682A221-CF68-4E48-8D37-06AD2A667FFA, paired Apple Watch simulator B1203EA7-B6CE-431E-A050-B6C0561880E1
+Test copy: /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+Web Inspector socket (iPhone): /private/tmp/com.apple.launchd.Mxk5LHXX9J/com.apple.webinspectord_sim.socket
+Watch app installed on the Apple Watch simulator
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate io.github.willyros01.marker.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "io.github.willyros01.marker" failed. found nothing to terminate
+	found nothing to terminate
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: F1B32A43-320C-4206-9DB6-82C74BB3AD0E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/301-hole-1-short-name.png
+    screenshot 301-hole-1-short-name.png
+    ok: the hole screen reads "LAKEVIEW G. C. · BLUE · HOLE 1 OF 18"
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: F1B32A43-320C-4206-9DB6-82C74BB3AD0E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/302-jay-joins-on-hole-3.png
+    screenshot 302-jay-joins-on-hole-3.png
