@@ -1,0 +1,27 @@
+
+N1  Android: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  Android: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  Android: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  Android: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+SKIPPED  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  passed in an earlier run today
+
+N3  Android: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+SKIPPED  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  passed in an earlier run today
+
+N4  Android: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+SKIPPED  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  passed in an earlier run today
+
+N5  Android: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+    screenshot 301-N5-failed.png
+FAIL  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  waited for /Start a new round/i; the app shows: The Scorecard TERMS OF USE A+ Auto · day Signed out Terms of Use Please read these terms. You must accept them to use The Scorecard. 1. Who provides The Scorecard The Scorecard is provided by Wilfredo Rosales, an individual developer (“we”, “us”). These terms are an agreement between you and us. 2. A free app The Scorecard is free. There are no fees, subscriptions, advertising or in-app purchases.
+
+N7  Android: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round  —  not tried: stopped after the first failure (N5)
+
+MARKER 1.2.0 RESULT (Android): 0 passed, 6 skipped (passed earlier), 2 failed
