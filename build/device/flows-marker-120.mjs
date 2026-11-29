@@ -292,6 +292,9 @@ await flow("N4", "The card's rounds deleted, it is re-posted with Jay's missed h
 
 const wackCards = async () => (await fsx.query("", "markerSubmissions", [], 300)).filter((x) => x.data.card && x.data.card.course && x.data.card.course.name === "Wack Wack — East").map((x) => x.id);
 await flow("N5", "Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before", async () => {
+  await fresh();
+  await tap('[data-act="go-signin"]'); await waitApp(/Use the same email and password as The Scorecard/);
+  await d.fill("#email", R1.email); await d.fill("#password", R1.password); await tap('[data-act="sign-in"]');
   const old = await wackCards();
   await waitApp(/Start a new round/, 30000);
   await tap('[data-act="new-round"]'); await waitApp(/Set up the round/);
