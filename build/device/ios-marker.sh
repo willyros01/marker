@@ -49,18 +49,22 @@ print('watch test copy: reads the test system on this machine')
 PY
   plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' ios/App/MarkerWatch/Info.plist
 fi
-# The iPhone and Apple Watch simulators GitHub's Mac already has, set up and
-# paired (29 Nov 2026: a newly made iPhone never opened its inspection
-# connection; the ready-made ones always have).
-read -r UDID WATCH_UDID <<< "$(xcrun simctl list pairs -j | python3 -c '
-import json, re, sys
-pairs = json.load(sys.stdin)["pairs"].values()
-ok = [p for p in pairs if re.fullmatch(r"iPhone \d+", p["phone"]["name"])]
-ok.sort(key=lambda p: ("Ultra" not in p["watch"]["name"], p["phone"]["name"]))
-print(ok[0]["phone"]["udid"], ok[0]["watch"]["udid"]) if ok else print("")')"
-[ -n "$UDID" ] || { echo "RESULT: this Mac has no ready-made iPhone paired with an Apple Watch"; exit 1; }
-[ "$LIVE" = 1 ] && WATCH_UDID=""
+# The iPhone: chosen exactly as The Scorecard's iPhone tests do (they pass every
+# day); its Apple Watch: the one GitHub's Mac already paired with it.
+UDID="$(xcrun simctl list devices available -j | node -e '
+  const d=JSON.parse(require("fs").readFileSync(0)).devices; let best=null;
+  for (const [rt,list] of Object.entries(d)) if (/iOS/.test(rt)) for (const x of list) if (/^iPhone \d+$/.test(x.name)) best=x;
+  console.log(best.udid);')"
 export UDID
+WATCH_UDID=""
+if [ "$LIVE" != 1 ]; then
+  WATCH_UDID="$(xcrun simctl list pairs -j | python3 -c '
+import json, sys
+u = sys.argv[1]
+w = [p["watch"]["udid"] for p in json.load(sys.stdin)["pairs"].values() if p["phone"]["udid"] == u]
+print(w[0] if w else "")' "$UDID")"
+  [ -n "$WATCH_UDID" ] || { echo "RESULT: the iPhone simulator has no paired Apple Watch on this Mac"; exit 1; }
+fi
 echo "iPhone simulator $UDID${WATCH_UDID:+, paired Apple Watch simulator $WATCH_UDID}"
 export WATCH_UDID
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath /tmp/ddm MARKETING_VERSION=1.2.0 CURRENT_PROJECT_VERSION=1 \
@@ -75,7 +79,7 @@ for i in $(seq 1 60); do
   SOCK="$(lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/com.apple.launchd[^ ]*/com.apple.webinspectord_sim.socket' | head -1)"
   [ -n "$SOCK" ] && break; sleep 2
 done
-[ -n "$SOCK" ] || { echo "RESULT: the iPhone simulator's inspection connection never opened"; exit 1; }
+[ -n "$SOCK" ] || { echo "RESULT: the iPhone simulator's inspection connection never opened"; xcrun simctl list devices booted; lsof -aUc launchd_sim 2>&1 | tail -5; exit 1; }
 echo "Web Inspector socket (iPhone): ${SOCK:-not found}"
 nohup ios_webkit_debug_proxy -s "unix:$SOCK" -F > /tmp/iwdp.log 2>&1 &
 sleep 3

@@ -89,7 +89,10 @@ await flow("F2", "Application on a fresh phone (Auto): apply in the app, open th
   await d.waitApp(/public group|Welcome/i, 45000); await d.sleep(2000); snap("in-the-public-group");
   const acct = await accountByEmail("pat.applicant@example.com");
   if (!acct) throw new Error("no account was created");
-  if (!(await getDoc(`associations/PUBLIC/members/${acct.localId}`))) throw new Error("not a member of the public group");
+  /* 29 Nov 2026: the joining is written a moment after the screen changes; wait up to 45 seconds for it. */
+  let member = null;
+  for (let i = 0; i < 45 && !member; i++) { member = await getDoc(`associations/PUBLIC/members/${acct.localId}`); if (!member) await d.sleep(1000); }
+  if (!member) throw new Error("not a member of the public group");
   report("    database: Pat is a member of the public group");
 });
 
