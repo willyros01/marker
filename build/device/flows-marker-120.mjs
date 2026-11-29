@@ -271,7 +271,9 @@ await flow("N4", "The card's rounds deleted, it is re-posted with Jay's missed h
   await pressWith('[data-act="correct-card"]', /Lakeview/); await d.waitApp(/Correct the card/, 30000);
   await d.js("window.confirm = () => true; true");
   await tap('[data-act="delete-rounds"]');
-  await d.waitApp(/Deleted from The Scorecard/, 30000);
+  /* The short "Deleted from The Scorecard" note can be gone before the test
+     looks; the card then waits under "Deleted in The Scorecard" with Re-post. */
+  await d.waitApp(/Deleted from The Scorecard|Rounds deleted\. You can re-post/, 30000);
   must((await lakeRounds("gR")).length === 0 && (await lakeRounds("gJ")).length === 0, "both rounds are gone from The Scorecard");
   await d.waitApp(/Re-post/, 30000); snap("deleted-card-can-be-reposted");
   await pressWith('[data-act="repost-card"]', /Re-post/);
