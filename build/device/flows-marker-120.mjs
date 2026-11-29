@@ -21,6 +21,7 @@
  * Usage: node flows-marker-120.mjs android|ios OUT APP */
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { seed, put, oobCodes, R1 } from "./seed.mjs";
 import { client } from "../../worker/src/firestore.js";
 import { sweep } from "../../worker/src/post.js";
@@ -62,6 +63,8 @@ async function pressWith(selector, re) {
   if (!ok) throw new Error(`no ${selector} with ${re}; the app shows: ${(await d.appText()).replace(/\s+/g, " ").slice(0, 300)}`);
   await d.sleep(1500);
 }
+/* How many times the watch has read a card from the helper stand-in (its log). */
+const watchReads = () => { try { return (fs.readFileSync("/tmp/helper.log", "utf8").match(/^follow-view /gm) || []).length; } catch { return 0; } };
 const fsx = client({ project: "demo-scorecard", token: async () => "owner", base: "http://127.0.0.1:8080/v1" });
 const lakeRounds = async (gid) => (await fsx.query("associations/G1", "rounds", [], 200)).map((x) => ({ id: x.id, ...x.data }))
   .filter((r) => r.golferId === gid && ((r.course && r.course.name) || r.courseName) === "Lakeview Golf Club")
@@ -316,11 +319,20 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
   await d.waitApp(/Caddie connected · last score at/, 45000); snap("member-sees-caddie-scores");
   must(true, "the caddie (in the browser) scores hole 1 and this phone shows it");
   if (KIND === "ios") {
-    const has = await d.js(`!!document.querySelector('[data-act="watch-mine"]')`);
-    must(has, "the iPhone shows Send to my watch while the caddie scores");
+    must(await d.js(`!!document.querySelector('[data-act="watch-mine"]')`), "the iPhone shows Send to my watch while the caddie scores");
+    const W = process.env.WATCH_UDID;
+    execFileSync("xcrun", ["simctl", "launch", W, "io.github.willyros01.marker.watchkitapp"]); await d.sleep(5000);
+    const seen0 = watchReads();
     await tap('[data-act="watch-mine"]');
-    const t = await d.waitApp(/Sent\. Open The Marker on your watch|No Apple Watch is paired|The Marker is not on your watch yet/, 30000); snap("send-to-watch");
-    must(!/watch link is missing|could not be sent/.test(t), `Send to my watch answers properly (${(t.match(/Sent\. Open The Marker on your watch|No Apple Watch is paired|The Marker is not on your watch yet/) || [""])[0]})`);
+    const t = await d.waitApp(/Sent\. Open The Marker on your watch|No Apple Watch is paired|The Marker is not on your watch yet|could not be sent|watch link is missing/, 30000); snap("send-to-watch");
+    must(/Sent\. Open The Marker on your watch/.test(t), "Send to my watch: the iPhone sends the card to the paired Apple Watch");
+    let n = 0; for (let i = 0; i < 40 && (n = watchReads() - seen0) < 1; i++) await d.sleep(1500);
+    must(n >= 1, "the watch reads the card from The Marker's helper by itself");
+    await d.sleep(4000);
+    execFileSync("xcrun", ["simctl", "io", W, "screenshot", `${OUT}/${String(++step)}-watch-shows-the-card.png`]);
+    const words = execFileSync("swift", ["build/device/ocr.swift", `${OUT}/${step}-watch-shows-the-card.png`], { encoding: "utf8" });
+    report(`    the watch screen reads: ${words.replace(/\s+/g, " ").slice(0, 200)}`);
+    must(/Rex/i.test(words) && /Lou/i.test(words), "the watch shows the card's golfers (Rex and Lou)");
   }
   await tap('[data-act="caddie-takeover"]');
   const at = await d.waitApp(/Hole [12]\b/, 30000);
