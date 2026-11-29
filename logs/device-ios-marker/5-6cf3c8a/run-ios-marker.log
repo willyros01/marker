@@ -1,0 +1,5 @@
+Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on
+watch test copy: reads the test system on this machine
+iPhone simulator A6703320-223E-45AD-9A81-05D07BD09591, paired Apple Watch simulator FDDF0FAE-6A76-44E8-98E6-9F4631F3362D
+Test copy: /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+RESULT: the iPhone simulator's inspection connection never opened
