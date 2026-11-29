@@ -7,9 +7,20 @@
  *       posts with his two missed holes at net par;
  *   N3  correcting that card: Jay's missed holes show as not played (–), a
  *       score is fixed and saved;
- *   N4  its rounds deleted, the card is re-posted with the missed holes intact.
+ *   N4  its rounds deleted, the card is re-posted with the missed holes intact;
+ *   N5  nothing else changed: an ordinary round (no late golfer) at a course
+ *       without "Golf Club" in its name is scored, posted and corrected as before;
+ *   N6  this phone as the CADDIE (no account): joins with a member's code,
+ *       scores 18 holes, hands the card back; a second card is taken back by
+ *       the member mid-round, and the old code stops working;
+ *   N7  this phone as the MEMBER: caddie from Who's playing, take-over,
+ *       others follow the card live, a caddie mid-round from the Menu, and
+ *       (iPhone) Send to my watch answers properly.
+ * The other person in N6 and N7 (member, caddie, follower) is a phone-sized
+ * browser on the same test machine, using the same emulators.
  * Usage: node flows-marker-120.mjs android|ios OUT APP */
 import fs from "node:fs";
+import path from "node:path";
 import { seed, put, oobCodes, R1 } from "./seed.mjs";
 import { client } from "../../worker/src/firestore.js";
 import { sweep } from "../../worker/src/post.js";
@@ -40,6 +51,51 @@ const lakeRounds = async (gid) => (await fsx.query("associations/G1", "rounds", 
   .sort((a, b) => String(a.enteredAt || a.createdAt || a.id).localeCompare(String(b.enteredAt || b.createdAt || b.id)));
 
 if (KIND === "ios") await seed();
+
+/* The other person: The Marker's web app from this branch, in a phone-sized
+   browser, against the same emulators and test project as the phone. */
+const { chromium } = await import("playwright");
+const browser = await chromium.launch();
+const WEBAPP = "http://127.0.0.1:8099/";
+async function person() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await ctx.route(WEBAPP + "**", async (route) => {
+    let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice(1)) || "index.html";
+    if (rel.endsWith("/")) rel += "index.html";
+    const file = path.resolve(rel);
+    if (!file.startsWith(process.cwd()) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "not found" });
+    let body = fs.readFileSync(file);
+    if (rel === "store.js") body = body.toString().replace('projectId: "demo-marker"', 'projectId: "demo-scorecard"');
+    const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" }[path.extname(file)] || "application/octet-stream";
+    return route.fulfill({ status: 200, contentType: type, body });
+  });
+  const pg = await ctx.newPage();
+  pg.on("dialog", (dl) => dl.accept());
+  return pg;
+}
+const wtext = (pg) => pg.locator("#app").innerText();
+const wact = (pg, a, v) => pg.click(v == null ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`, { timeout: 30000 });
+const wuntil = (pg, re, ms = 45000) => pg.waitForFunction((src) => new RegExp(src).test(document.body.innerText), re.source, { timeout: ms });
+let webMember = null;
+async function webMemberCode() {
+  if (!webMember) {
+    webMember = await person();
+    await webMember.goto(WEBAPP + "?emulators"); await wact(webMember, "go-signin");
+    await webMember.fill("#email", "owner@example.com"); await webMember.fill("#password", "owner-pass-1"); await wact(webMember, "sign-in");
+    await webMember.waitForSelector('[data-act="new-round"]', { timeout: 30000 });
+  } else { await webMember.goto(WEBAPP + "?emulators"); await webMember.waitForSelector('[data-act="new-round"]', { timeout: 30000 }); }
+  await wact(webMember, "new-round"); await wact(webMember, "go-course");
+  await wact(webMember, "pick-saved", "77"); await wact(webMember, "tee", 0); await wact(webMember, "go-players");
+  await webMember.waitForFunction(() => !document.body.innerText.includes("Loading golfers") && !!document.querySelector("#guest"), null, { timeout: 30000 });
+  for (const n of ["Ana Cruz", "Ben Reyes"]) { await webMember.fill("#guest", n); await wact(webMember, "add-guest"); }
+  await wact(webMember, "caddie-start");
+  await webMember.waitForSelector(".bigcode", { timeout: 30000 });
+  return (await webMember.locator(".bigcode").innerText()).replace(/\s/g, "");
+}
+/* The phone's caddie or scorer screen: one golfer at a time, a tile per score. */
+async function phoneScoreTiles(v, golfers = 2) {
+  for (let i = 0; i < golfers; i++) { await d.press(`[data-act="who"][data-v="${i}"]`); await d.press(`[data-act="score"][data-v="${v}"]`); }
+}
 await put("markerConfig/public", { workerUrl: "http://127.0.0.1:8788", version: "test" });
 await put("markerCourses/78", { providerId: "78", name: "Lakeview Golf Club", where: "Test",
   tees: [{ name: "Blue", rating: 70.1, slope: 125, par: 72, holes: Array.from({ length: 18 }, (_, i) => ({ par: 4, yards: 360, si: i + 1 })) }] });
@@ -53,6 +109,8 @@ async function fresh() {
 await flow("N1", "Forgot password sends an email whose link opens The Scorecard to choose a new password", async () => {
   await fresh();
   await d.press('[data-act="go-signin"]'); await d.waitApp(/Use the same email and password as The Scorecard/);
+  await d.press('[data-act="reset"]');
+  must(/Type your email first/.test(await d.waitApp(/Type your email first/, 10000)), "with no email typed, the app asks for the email first and sends nothing");
   const before = (await oobCodes(R1.email)).length;
   await d.fill("#email", R1.email); await d.press('[data-act="reset"]');
   const t = await d.waitApp(/an email is on its way/, 30000); snap("forgot-password-sent");
@@ -65,8 +123,52 @@ await flow("N1", "Forgot password sends an email whose link opens The Scorecard 
   must(/cuberoot-systems\.com\/scorecard\/join\/\?apply=1&e=rex%40example\.com&reset=1|cuberoot-systems\.com\/scorecard\/join\/\?apply=1&e=rex@example\.com&reset=1/.test(link), "the link goes to The Scorecard's join page, marked as a password change");
 });
 
+await flow("N6", "This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working", async () => {
+  await fresh();
+  must(await d.js(`!!document.querySelector('[data-act="caddie-open"]')`), "the first screen, not signed in, has the Caddie icon");
+  const code = await webMemberCode();
+  must(/^[A-Z2-9]{6}$/.test(code), `the member (in the browser) gets a caddie code (${code})`);
+  await d.press('[data-act="caddie-open"]'); await d.fill("#caddiecode", code.slice(0, 3).toLowerCase() + " " + code.slice(3));
+  await d.press('[data-act="caddie-join"]');
+  await d.waitApp(/Joined/, 30000); snap("caddie-joined");
+  must(true, "this phone joins as the caddie with the code typed loosely");
+  for (let h = 1; h <= 18; h++) {
+    if (h > 1) await d.press('[data-act="next"]');
+    await d.waitApp(new RegExp(`Hole ${h}\\b`), 20000);
+    await phoneScoreTiles(4);
+    if (h === 1) {
+      await d.waitApp(/Sent to the golfer/, 20000);
+      await wuntil(webMember, /Caddie connected/); await wuntil(webMember, /last score at/);
+      must(true, "the caddie's phone says the scores reached the golfer, and the member sees them arrive");
+    }
+  }
+  await d.press('[data-act="finish"]'); await d.waitApp(/Hand the card back to the golfer/, 20000); snap("caddie-finished");
+  must(!(await d.js(`!!document.querySelector('[data-act="post"]')`)), "the caddie has no Post button");
+  await d.press('[data-act="caddie-handback"]'); await d.waitApp(/The card is with the golfer now/, 30000);
+  must(true, "the caddie's phone confirms the card went back, and clears it");
+  await wuntil(webMember, /Your caddie has finished/, 30000);
+  must(/\b72\b/.test(await wtext(webMember)), "the member's card has all 18 scores from this phone (72 each)");
+  await wact(webMember, "done");
+  const code2 = await webMemberCode();
+  await d.press('[data-act="home"]').catch(() => {});
+  await d.waitApp(/The Marker/, 20000);
+  await d.press('[data-act="caddie-open"]'); await d.fill("#caddiecode", code2); await d.press('[data-act="caddie-join"]');
+  await d.waitApp(/Joined/, 30000); await phoneScoreTiles(5);
+  await wuntil(webMember, /Take over scoring myself/, 30000); await wact(webMember, "caddie-takeover");
+  await d.press('[data-act="next"]'); await phoneScoreTiles(5);
+  await d.waitApp(/taken the card back/, 30000); snap("caddie-taken-back");
+  must(true, "after the member takes the card back, this phone says so and stops");
+  await d.press('[data-act="home"]').catch(() => {});
+  await d.waitApp(/The Marker/, 20000);
+  await d.press('[data-act="caddie-open"]'); await d.fill("#caddiecode", code2); await d.press('[data-act="caddie-join"]');
+  await d.waitApp(/stopped working/, 30000);
+  must(true, "the old code no longer works on this phone");
+});
+
 await flow("N2", "Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par", async () => {
-  await d.fill("#password", R1.password); await d.press('[data-act="sign-in"]');
+  await fresh();
+  await d.press('[data-act="go-signin"]'); await d.waitApp(/Use the same email and password as The Scorecard/);
+  await d.fill("#email", R1.email); await d.fill("#password", R1.password); await d.press('[data-act="sign-in"]');
   await d.waitApp(/Start a new round/, 40000);
   await d.press('[data-act="new-round"]'); await d.waitApp(/Set up the round/);
   await d.press('[data-act="go-course"]'); await d.waitApp(/Lakeview Golf Club/, 30000);
@@ -137,5 +239,108 @@ await flow("N4", "The card's rounds deleted, it is re-posted with Jay's missed h
   must(jay && jay.gross === 104 && jay.holes[0] === 4 && jay.holes[1] === 4, `Jay's re-posted round is in, gross ${jay && jay.gross}, holes 1 and 2 at net par`);
 });
 
+const wackCards = async () => (await fsx.query("", "markerSubmissions", [], 300)).filter((x) => x.data.card && x.data.card.course && x.data.card.course.name === "Wack Wack — East").map((x) => x.id);
+await flow("N5", "Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before", async () => {
+  const old = await wackCards();
+  await d.waitApp(/Start a new round/, 30000);
+  await d.press('[data-act="new-round"]'); await d.waitApp(/Set up the round/);
+  await d.press('[data-act="go-course"]'); await d.waitApp(/Wack Wack/, 30000);
+  await d.press('[data-act="pick-saved"][data-v="77"]'); await d.waitApp(/White \(M\)/);
+  await d.press('[data-act="tee"][data-v="0"]'); await d.press('[data-act="entry"][data-v="all"]');
+  await d.press('[data-act="go-players"]'); await d.waitApp(/Rex Regular/, 30000);
+  await d.press('[data-act="pick"][data-v="gR"]'); await d.press('[data-act="pick"][data-v="gJ"]'); await d.press('[data-act="tee-off"]');
+  await d.waitApp(/hole 1 of 18/i, 20000);
+  const head = (await d.js(`document.querySelector("header .sub").innerText`)).trim();
+  must(head === "Wack Wack — East · White (M) · hole 1 of 18", `a course name without "Golf Club" is shown in full ("${head}")`);
+  for (let h = 1; h <= 18; h++) {
+    await d.waitApp(new RegExp(`hole ${h} of 18`, "i"), 20000);
+    await d.fill('[data-score="0"]', "5"); await d.fill('[data-score="1"]', "5");
+    await d.press(h === 18 ? '[data-act="finish"]' : '[data-act="next"]');
+  }
+  const t = await d.waitApp(/Post 2 rounds to The Scorecard/, 20000); snap("ordinary-round-totals");
+  must(!/Missed holes/.test(t), "no missed-hole note on an ordinary card");
+  await d.press('[data-act="post"]'); await d.sleep(4000);
+  await sweep(fsx, { log: (m) => report(`    helper: ${m}`) });
+  const wack = async (gid) => (await fsx.query("associations/G1", "rounds", [], 200)).map((x) => x.data)
+    .filter((r) => r.golferId === gid && ((r.course && r.course.name) || r.courseName) === "Wack Wack — East");
+  must((await wack("gJ")).some((r) => r.gross === 90), "Jay's ordinary round is in The Scorecard, gross 90");
+  await d.waitApp(/Posted to The Scorecard/, 30000); await d.press('[data-act="done"]');
+  await d.waitApp(/Your cards/, 20000); await d.press('[data-act="history"]');
+  await d.press('[data-act="go-corrections"]'); await d.waitApp(/Wack Wack/, 30000);
+  const mine = (await wackCards()).filter((id) => !old.includes(id));
+  must(mine.length === 1, "the new card is in The Scorecard's list of posted cards");
+  await d.press(`[data-act="correct-card"][data-v="${mine[0]}"]`);
+  await d.waitApp(/Correct the card/, 30000);
+  await d.press('[data-act="fix-score"]'); await d.waitApp(/To fix a score, tap that hole's row/, 20000);
+  await d.press('[data-act="jump"][data-v="0"]'); await d.waitApp(/hole 1 of 18/i, 20000);
+  await d.fill('[data-score="1"]', "4"); await d.press('[data-act="finish"]');
+  await d.waitApp(/Correct the card/, 20000); await d.press('[data-act="save-correction"]');
+  await d.waitApp(/Corrected in The Scorecard: Jay Unjoined/, 30000); snap("ordinary-correction-saved");
+  must((await wack("gJ")).some((r) => r.gross === 89), "Jay's ordinary round is corrected to gross 89");
+});
+
+await flow("N7", "This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round" + (KIND === "ios" ? ", Send to my watch" : ""), async () => {
+  await d.waitApp(/Start a new round/, 30000);
+  await d.press('[data-act="new-round"]'); await d.waitApp(/Set up the round/);
+  await d.press('[data-act="go-course"]'); await d.waitApp(/Wack Wack/, 30000);
+  await d.press('[data-act="pick-saved"][data-v="77"]'); await d.waitApp(/White \(M\)/);
+  await d.press('[data-act="tee"][data-v="0"]'); await d.press('[data-act="entry"][data-v="one"]');
+  await d.press('[data-act="go-players"]'); await d.waitApp(/Rex Regular/, 30000);
+  await d.press('[data-act="pick"][data-v="gR"]');
+  await d.fill("#guest", "Lou Tan"); await d.press('[data-act="add-guest"]');
+  await d.press('[data-act="caddie-start"]'); await d.waitApp(/Waiting for your caddie/, 30000); snap("member-caddie-code");
+  const code = (await d.js(`document.querySelector(".bigcode").innerText`)).replace(/\s/g, "");
+  must(/^[A-Z2-9]{6}$/.test(code), `this phone gets a caddie code from Who's playing (${code})`);
+  const cad = await person();
+  await cad.goto(WEBAPP + "?emulators"); await wact(cad, "caddie-open"); await cad.fill("#caddiecode", code); await wact(cad, "caddie-join");
+  await cad.waitForSelector('[data-act="score"]', { timeout: 30000 });
+  for (let i = 0; i < 2; i++) { await wact(cad, "who", i); await wact(cad, "score", 4); }
+  await d.waitApp(/Caddie connected · last score at/, 45000); snap("member-sees-caddie-scores");
+  must(true, "the caddie (in the browser) scores hole 1 and this phone shows it");
+  if (KIND === "ios") {
+    const has = await d.js(`!!document.querySelector('[data-act="watch-mine"]')`);
+    must(has, "the iPhone shows Send to my watch while the caddie scores");
+    await d.press('[data-act="watch-mine"]');
+    const t = await d.waitApp(/Sent\. Open The Marker on your watch|No Apple Watch is paired|The Marker is not on your watch yet/, 30000); snap("send-to-watch");
+    must(!/watch link is missing|could not be sent/.test(t), `Send to my watch answers properly (${(t.match(/Sent\. Open The Marker on your watch|No Apple Watch is paired|The Marker is not on your watch yet/) || [""])[0]})`);
+  }
+  await d.press('[data-act="caddie-takeover"]');
+  const at = await d.waitApp(/Hole [12]\b/, 30000);
+  if (/Hole 1\b/.test(at)) { await d.press('[data-act="next"]'); await d.waitApp(/Hole 2\b/, 20000); }
+  must(true, "this phone takes the card back and carries on at hole 2");
+  await d.press('[data-act="menu"]'); await d.press('[data-act="follow-start"]');
+  await d.waitApp(/\d{3}\s?\d{3}/, 30000);
+  const fcode = (await d.js(`document.querySelector(".bigcode").innerText`)).replace(/\s/g, "");
+  must(/^[1-9]\d{5}$/.test(fcode), `this phone gets a six-number follow code (${fcode})`); snap("member-follow-code");
+  if (KIND === "ios") must(await d.js(`!!document.querySelector('[data-act="watch-mine"]')`), "the follow screen on the iPhone has Send to my watch");
+  await d.press('[data-act="follow-back"]');
+  const fan = await person();
+  await fan.goto(`${WEBAPP}?emulators&follow=${fcode}`);
+  await wuntil(fan, /Following/, 30000);
+  must(!(await fan.locator('[data-act="score"], [data-act="plus"], [data-act="jump"]').count()), "the follower (in the browser) sees the card read-only");
+  await phoneScoreTiles(5);
+  await wuntil(fan, /Thru 2\b/, 60000);
+  must(true, "this phone's scores on hole 2 reach the follower by themselves");
+  await d.press('[data-act="next"]'); await d.waitApp(/Hole 3\b/, 20000);
+  await d.press('[data-act="menu"]'); await d.press('[data-act="caddie-mid"]');
+  await d.waitApp(/Waiting for your caddie/, 30000);
+  const mid = (await d.js(`document.querySelector(".bigcode").innerText`)).replace(/\s/g, "");
+  must(/^[A-Z2-9]{6}$/.test(mid), `this phone gets a caddie code mid-round from the Menu (${mid})`);
+  const cad2 = await person();
+  await cad2.goto(WEBAPP + "?emulators"); await wact(cad2, "caddie-open"); await cad2.fill("#caddiecode", mid); await wact(cad2, "caddie-join");
+  await cad2.waitForSelector('[data-act="score"]', { timeout: 30000 });
+  must(/Hole 3\b/.test(await wtext(cad2)), "the caddie joins on hole 3, after the scores so far");
+  for (let i = 0; i < 2; i++) { await wact(cad2, "who", i); await wact(cad2, "score", 3); }
+  await d.waitApp(/Caddie connected · last score at/, 45000);
+  await wuntil(fan, /Thru 3\b/, 60000);
+  must(true, "the mid-round caddie's scores reach this phone and the follower");
+  await d.press('[data-act="caddie-takeover"]'); await d.sleep(1500);
+  await d.js("window.confirm = () => true; true");
+  await d.press('[data-act="menu"]'); await d.press('[data-act="end-round"]');
+  await d.waitApp(/Start a new round/, 30000);
+  must(true, "the round is ended from the Menu without posting");
+});
+
+await browser.close();
 report(`\nMARKER 1.2.0 RESULT (${where}): ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
