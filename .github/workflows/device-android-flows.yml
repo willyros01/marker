@@ -37,6 +37,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Keep Android build downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-marker-cap-8.5.2-v1
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

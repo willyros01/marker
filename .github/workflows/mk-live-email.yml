@@ -61,6 +61,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Keep Android build downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-marker-cap-8.5.2-v1
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -106,7 +113,7 @@ jobs:
         with:
           node-version: "22"
       - name: Web Inspector bridge
-        run: brew install ios-webkit-debug-proxy > /dev/null 2>&1 || brew install ios-webkit-debug-proxy
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ios-webkit-debug-proxy > /dev/null 2>&1 || brew install ios-webkit-debug-proxy
       - name: iPhone simulator - Forgot password, then the inbox
         env:
           GMAIL_PASS: ${{ secrets.GMAIL_APP_PASSWORD }}

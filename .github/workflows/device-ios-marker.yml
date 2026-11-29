@@ -38,10 +38,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Keep iPhone build downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ddm/SourcePackages
+          key: spm-marker-cap-8.5.2-v1
       - name: Tools (Firebase emulators, Web Inspector bridge)
         run: |
           npm install -g firebase-tools@15.31.0 > /dev/null 2>&1
-          brew install ios-webkit-debug-proxy > /dev/null 2>&1 || brew install ios-webkit-debug-proxy
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ios-webkit-debug-proxy > /dev/null 2>&1 || brew install ios-webkit-debug-proxy
           which ios_webkit_debug_proxy
           npm install --no-save --no-audit --no-fund playwright@1.48.2 > /dev/null 2>&1 && npx playwright@1.48.2 install chromium > /dev/null 2>&1 && echo "test browser ready"
       - name: Start the Firebase emulators and the helper stand-in
