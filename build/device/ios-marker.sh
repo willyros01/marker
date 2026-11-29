@@ -87,10 +87,8 @@ nohup ios_webkit_debug_proxy -s "unix:$SOCK" -F > /tmp/iwdp.log 2>&1 &
 sleep 3
 if [ -n "$WATCH_UDID" ]; then
   xcrun simctl boot "$WATCH_UDID" || true; xcrun simctl bootstatus "$WATCH_UDID" -b > /dev/null
-  WAPP="$APP/Watch/MarkerWatch.app"
-  [ -d "$WAPP" ] || { echo "RESULT: the watch app is not inside the iPhone app"; exit 1; }
-  xcrun simctl install "$WATCH_UDID" "$WAPP" || { echo "RESULT: the watch app could not be installed on the watch simulator"; exit 1; }
-  echo "Watch app installed on the Apple Watch simulator"
+  export MARKER_WATCH_APP="$APP/Watch/MarkerWatch.app"
+  [ -d "$MARKER_WATCH_APP" ] || { echo "RESULT: the watch app is not inside the iPhone app"; exit 1; }
 fi
 cd "$ROOT"
 if [ "$LIVE" = 1 ]; then node build/device/live-email-marker.mjs ios "$OUT" "$APP" "$ADDRESS"

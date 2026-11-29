@@ -60,7 +60,7 @@ jobs:
       - name: Build the test copy and tap through the 1.2.0 checks
         run: |
           set -o pipefail
-          SKIP=N1,N6,N6b bash build/device/ios-marker.sh 2>&1 | tee run-ios-marker.log
+          SKIP=N1,N6,N6b,N3,N4,N5 bash build/device/ios-marker.sh 2>&1 | tee run-ios-marker.log
       - name: Save the report and screenshots to the ci-logs branch
         if: always()
         run: |

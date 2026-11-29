@@ -244,7 +244,8 @@ await flow("N2", "Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the c
   const rex = (await lakeRounds("gR")).pop(), jay = (await lakeRounds("gJ")).pop();
   must(rex && rex.gross === 90, `Rex's round is in The Scorecard, gross ${rex && rex.gross}`);
   must(jay && jay.gross === 104 && jay.holes[0] === 4 && jay.holes[1] === 4 && jay.holes[2] === 6, `Jay's round is in, gross ${jay && jay.gross}, holes 1 and 2 at net par (${jay && jay.holes.slice(0, 3)})`);
-  await waitApp(/Posted to The Scorecard/, 30000); await tap('[data-act="done"]');
+  // The app checks the saved status every 30 seconds. Allow two checks after the sweep.
+  await waitApp(/Posted to The Scorecard/, 70000); await tap('[data-act="done"]');
 });
 
 await flow("N3", "Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved", async () => {
@@ -354,7 +355,12 @@ await flow("N7", "This phone as the member: caddie from Who's playing, take-over
   if (KIND === "ios") {
     must(await d.js(`!!document.querySelector('[data-act="watch-mine"]')`), "the iPhone shows Send to my watch while the caddie scores");
     const W = process.env.WATCH_UDID;
-    execFileSync("xcrun", ["simctl", "launch", W, "io.github.willyros01.marker.watchkitapp"]); await d.sleep(5000);
+    const watchApp = process.env.MARKER_WATCH_APP;
+    if (!W || !watchApp) throw new Error("The Watch simulator or test app is missing");
+    // Reinstalling the companion iPhone app can remove the Watch app.
+    execFileSync("xcrun", ["simctl", "install", W, watchApp]);
+    execFileSync("xcrun", ["simctl", "launch", "--terminate-running-process", W, "io.github.willyros01.marker.watchkitapp"]);
+    await d.sleep(5000);
     const seen0 = watchReads();
     await tap('[data-act="watch-mine"]');
     const sent = /Sent\. Open The Marker on your watch/i;
