@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27   # Apple: build with the Xcode 27.0 SDK (Willy, 29 Nov 2026; as FIDUNIO did on 27 Nov)
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
