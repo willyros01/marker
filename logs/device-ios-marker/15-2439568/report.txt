@@ -1,0 +1,27 @@
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+SKIPPED  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password  —  passed in an earlier run today
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the whole round, hands it back
+SKIPPED  N6  This phone as the caddie: joins with a member's code, scores the whole round, hands it back  —  passed in an earlier run today
+
+N6b  iPhone: This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working
+SKIPPED  N6b  This phone as the caddie: the member takes the card back mid-round, this phone stops, and the old code stops working  —  passed in an earlier run today
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+SKIPPED  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  passed in an earlier run today
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+SKIPPED  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  passed in an earlier run today
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+SKIPPED  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  passed in an earlier run today
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+SKIPPED  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  passed in an earlier run today
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch
+    screenshot 301-N7-failed.png
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch  —  Command failed: xcrun simctl pair_activate BC825673-073C-4421-ACBA-48D93AA1593A
+
+MARKER 1.2.0 RESULT (iPhone): 0 passed, 7 skipped (passed earlier), 1 failed
