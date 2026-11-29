@@ -1,0 +1,75 @@
+Marker iPhone test copy: emulators only, test project demo-scorecard, Web Inspector on
+watch test copy: reads the test system on this machine
+iPhone simulator 3682A221-CF68-4E48-8D37-06AD2A667FFA, paired Apple Watch simulator B1203EA7-B6CE-431E-A050-B6C0561880E1
+Test copy: /tmp/ddm/Build/Products/Debug-iphonesimulator/App.app
+Web Inspector socket (iPhone): /private/tmp/com.apple.launchd.xSH6GgWZaU/com.apple.webinspectord_sim.socket
+Watch app installed on the Apple Watch simulator
+
+N1  iPhone: Forgot password sends an email whose link opens The Scorecard to choose a new password
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate io.github.willyros01.marker.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "io.github.willyros01.marker" failed. found nothing to terminate
+	found nothing to terminate
+    ok: with no email typed, the app asks for the email first and sends nothing
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 567C2C3C-0E5A-4C2D-AAAE-31D8E886B19C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/301-forgot-password-sent.png
+    screenshot 301-forgot-password-sent.png
+    ok: the app names the email to look for
+    ok: the app says The Scorecard asks for the new password
+    ok: the email stays in its box after the email is sent
+    ok: one email was sent (1)
+    ok: it is a sign-in link, not Firebase's password page (EMAIL_SIGNIN)
+    ok: the link goes to The Scorecard's join page, marked as a password change
+PASS  N1  Forgot password sends an email whose link opens The Scorecard to choose a new password
+
+N6  iPhone: This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working
+    ok: the first screen, not signed in, has the Caddie icon
+    ok: the member (in the browser) gets a caddie code (5KDMHY)
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 567C2C3C-0E5A-4C2D-AAAE-31D8E886B19C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/302-caddie-joined.png
+    screenshot 302-caddie-joined.png
+    ok: this phone joins as the caddie with the code typed loosely
+    ok: the caddie's phone says the scores reached the golfer, and the member sees them arrive
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 567C2C3C-0E5A-4C2D-AAAE-31D8E886B19C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/303-caddie-finished.png
+    screenshot 303-caddie-finished.png
+    ok: the caddie has no Post button
+    ok: the caddie's phone confirms the card went back, and clears it
+    ok: the member's card has all 18 scores from this phone (72 each)
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 567C2C3C-0E5A-4C2D-AAAE-31D8E886B19C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/304-caddie-taken-back.png
+    screenshot 304-caddie-taken-back.png
+    ok: after the member takes the card back, this phone says so and stops
+    ok: the old code no longer works on this phone
+PASS  N6  This phone as the caddie: joins with a member's code, scores the round, hands it back; a take-over stops it; the old code stops working
+
+N2  iPhone: Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 567C2C3C-0E5A-4C2D-AAAE-31D8E886B19C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/305-hole-1-short-name.png
+    screenshot 305-hole-1-short-name.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 567C2C3C-0E5A-4C2D-AAAE-31D8E886B19C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/marker/marker/out-ios-marker/306-N2-failed.png
+    screenshot 306-N2-failed.png
+FAIL  N2  Hole screen shows 'Lakeview G. C.'; Jay joins on hole 3; the card posts with his missed holes at net par  —  the hole screen reads "LAKEVIEW G. C. · BLUE · HOLE 1 OF 18"
+
+N3  iPhone: Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved
+FAIL  N3  Correcting the card: Jay's missed holes show as not played, Rex's hole 5 is fixed and saved  —  not tried: stopped after the first failure (N2)
+
+N4  iPhone: The card's rounds deleted, it is re-posted with Jay's missed holes still at net par
+FAIL  N4  The card's rounds deleted, it is re-posted with Jay's missed holes still at net par  —  not tried: stopped after the first failure (N2)
+
+N5  iPhone: Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before
+FAIL  N5  Nothing else changed: an ordinary round at Wack Wack is scored, posted and corrected as before  —  not tried: stopped after the first failure (N2)
+
+N7  iPhone: This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch
+FAIL  N7  This phone as the member: caddie from Who's playing, take-over, live following, caddie mid-round, Send to my watch  —  not tried: stopped after the first failure (N2)
+
+MARKER 1.2.0 RESULT (iPhone): 2 passed, 5 failed
