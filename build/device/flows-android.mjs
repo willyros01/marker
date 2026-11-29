@@ -36,6 +36,11 @@ async function acceptTerms() {
   await d.sleep(1500);
   if (/Please read these terms/.test(await d.appText())) throw new Error("the Terms of Use did not go away after Accept");
 }
+async function waitFor(selector, ms = 45000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { try { if (await d.js(`!!document.querySelector(${JSON.stringify(selector)})`)) return; } catch {} await d.sleep(1000); }
+  throw new Error(`waited for the button ${selector}; the app shows: ${(await d.appText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`);
+}
 const inFront = () => { const f = d.front(); if (!f.startsWith(PKG)) throw new Error(`the app is not in front: ${f}`); };
 
 await seed();
@@ -64,7 +69,10 @@ await flow("F1", "Invitation for Ivy on a fresh phone: Terms, create account, 'Y
 await flow("F2", "Application on a fresh phone (Auto): apply in the app, open the approval link, Create your password, lands in the public group", async () => {
   await fresh(); d.launch(PKG); await d.sleep(5000);
   await acceptTerms();
-  await d.press('[data-act="show-choose"]'); await d.press('[data-act="show-apply"]');
+  /* 29 Nov 2026: on a slow emulator the app can still be starting up ("Opening your
+     scorecard…") after the Terms; wait for each button instead of tapping at once. */
+  await waitFor('[data-act="show-choose"]'); await d.press('[data-act="show-choose"]');
+  await waitFor('[data-act="show-apply"]'); await d.press('[data-act="show-apply"]');
   await d.waitApp(/Full name/i); snap("apply-form");
   await d.fill('[name="apply-name"]', "Pat Applicant"); await d.fill('[name="apply-email"]', "pat.applicant@example.com");
   await d.check('[name="ap-agree"]');
