@@ -1,0 +1,37 @@
+name: The Marker 1.2.0 to App Review (old review video)
+
+# Willy, 29 Nov 2026: "Build the marker and submit it right away with old video."
+# Started by hand once the 1.2.0 TestFlight build exists. Takes the newest 1.2.0
+# build, keeps the 1.1.0 text and pictures, sets What's New, carries over the
+# review sign-in and notes, attaches the old review video and submits.
+# Release: automatic once Apple approves. Any problem stops it before submitting.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: appstore-assets
+          path: assets-branch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Submit The Marker 1.2.0 for review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VIDEO: assets-branch/marker-1.0.0/TheMarker.review.video.v1.0.0.mp4
+          RELEASE: AFTER_APPROVAL
+        run: |
+          set -o pipefail
+          node build/asc/marker-submit-120.mjs 2>&1 | tee submit.txt
+          grep -E "^[0-9]\.|STOPPED|SUBMITTED" submit.txt >> "$GITHUB_STEP_SUMMARY" || true

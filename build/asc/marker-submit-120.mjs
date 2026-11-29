@@ -47,15 +47,15 @@ try {
   const app = (await get("apps?filter[bundleId]=io.github.willyros01.marker&limit=1")).data[0];
   if (!app) stop("The Marker not found");
   /* 1 */
-  if (!BUILD) stop("no build number given");
+  /* No number given: the newest build of 1.2.0 (the one TestFlight just received). */
   let build = null;
   for (let i = 0; i < 40; i++) {
-    build = ((await get(`builds?filter[app]=${app.id}&filter[version]=${BUILD}&filter[preReleaseVersion.version]=${VERSION}&limit=5`)).data || [])[0];
+    build = ((await get(`builds?filter[app]=${app.id}${BUILD ? `&filter[version]=${BUILD}` : ""}&filter[preReleaseVersion.version]=${VERSION}&sort=-uploadedDate&limit=5`)).data || [])[0];
     if (build && build.attributes.processingState === "VALID") break;
     say(`   build ${BUILD}: ${build ? build.attributes.processingState : "not there yet"}; waiting`); await sleep(30000);
   }
-  if (!build || build.attributes.processingState !== "VALID" || build.attributes.expired) stop(`build ${BUILD} (${VERSION}) is not ready`);
-  say(`1. build ${BUILD} (${VERSION}) is ready`);
+  if (!build || build.attributes.processingState !== "VALID" || build.attributes.expired) stop(`the ${VERSION} build is not ready`);
+  const BN = build.attributes.version; say(`1. build ${BN} (${VERSION}) is ready`);
   /* 2 */
   const vs = (await get(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data || [];
   for (const v of vs) say(`   version ${v.attributes.versionString}: ${v.attributes.appStoreState}`);
@@ -65,7 +65,7 @@ try {
   if (!ver) ver = (await call("POST", "appStoreVersions", { data: { type: "appStoreVersions", attributes: { platform: "IOS", versionString: VERSION, releaseType: RELEASE }, relationships: { app: { data: { type: "apps", id: app.id } } } } })).data;
   else await call("PATCH", `appStoreVersions/${ver.id}`, { data: { type: "appStoreVersions", id: ver.id, attributes: { releaseType: RELEASE } } });
   await call("PATCH", `appStoreVersions/${ver.id}/relationships/build`, { data: { type: "builds", id: build.id } });
-  say(`2. version ${VERSION} ready, build ${BUILD} attached, release ${RELEASE === "MANUAL" ? "manual" : "automatic once approved"}`);
+  say(`2. version ${VERSION} ready, build ${BN} attached, release ${RELEASE === "MANUAL" ? "manual" : "automatic once approved"}`);
   /* 3 */
   const locs = (await get(`appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=10`)).data || [];
   if (!locs.length) stop("version has no language entry");
@@ -103,5 +103,5 @@ try {
   const done = (await call("PATCH", `reviewSubmissions/${sub.id}`, { data: { type: "reviewSubmissions", id: sub.id, attributes: { submitted: true } } })).data;
   const v2 = (await get(`appStoreVersions/${ver.id}`)).data;
   say(`5. SUBMITTED: submission ${done.attributes.state}; version ${VERSION} is ${v2.attributes.appStoreState}; release ${RELEASE === "MANUAL" ? "manual" : "automatic once approved"}`);
-  say(JSON.stringify({ version: VERSION, state: v2.attributes.appStoreState, submission: done.attributes.state, build: BUILD, release: RELEASE }));
+  say(JSON.stringify({ version: VERSION, state: v2.attributes.appStoreState, submission: done.attributes.state, build: BN, release: RELEASE }));
 } catch (x) { stop(x.message); }
