@@ -72,7 +72,13 @@ APP="$(find /tmp/ddm/Build/Products -maxdepth 2 -name 'App.app' -path '*iphonesi
 echo "Test copy: $APP"
 xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b > /dev/null
 # Only the iPhone is on at this point, so this is the iPhone's connection.
-SOCK="$(lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/com.apple.launchd[^ ]*/com.apple.webinspectord_sim.socket' | head -1)"
+# A newly made simulator can take a while to open it on its first start: wait up to 2 minutes.
+SOCK=""
+for i in $(seq 1 60); do
+  SOCK="$(lsof -aUc launchd_sim 2>/dev/null | grep -o '/private/tmp/com.apple.launchd[^ ]*/com.apple.webinspectord_sim.socket' | head -1)"
+  [ -n "$SOCK" ] && break; sleep 2
+done
+[ -n "$SOCK" ] || { echo "RESULT: the iPhone simulator's inspection connection never opened"; exit 1; }
 echo "Web Inspector socket (iPhone): ${SOCK:-not found}"
 nohup ios_webkit_debug_proxy -s "unix:$SOCK" -F > /tmp/iwdp.log 2>&1 &
 sleep 3

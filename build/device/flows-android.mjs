@@ -12,8 +12,17 @@ let step = 0, pass = 0, fail = 0;
 const snap = (name) => { const f = `${String(++step).padStart(2, "0")}-${name}.png`; d.shot(`${OUT}/${f}`); report(`    screenshot ${f}  (in front: ${d.front()})`); };
 async function flow(id, what, fn) {
   report(`\n${id}  ${what}`);
+  const stops = d.systemStops;
   try { await fn(); pass++; report(`PASS  ${id}`); }
-  catch (e) {
+  catch (e0) {
+    /* 29 Nov 2026: when the phone's system itself stopped the app in the middle
+       (not a crash: a crash fails at once), the check is tried once more. */
+    let e = e0;
+    if (d.systemStops > stops) {
+      report(`    the phone's system stopped the app during this check (not a crash); trying it once more`);
+      try { d.clearLog(); } catch {}
+      try { await fn(); pass++; report(`PASS  ${id}  (second try)`); try { d.clearLog(); } catch {} return; } catch (e1) { e = e1; }
+    }
     fail++; try { snap(`${id}-failed`); } catch {}
     report(`FAIL  ${id}  —  ${String(e.message || e).slice(0, 600)}`);
     try { report("    last app messages:\n" + d.logcat().split("\n").slice(-25).map((l) => "      " + l).join("\n")); } catch {}
