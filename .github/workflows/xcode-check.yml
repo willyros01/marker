@@ -1,0 +1,11 @@
+name: Which Xcode versions GitHub's Mac has (check only)
+on:
+  push:
+    branches: [xcode-check]
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: macos-26
+    steps:
+      - run: ls -d /Applications/Xcode*.app | tee -a "$GITHUB_STEP_SUMMARY"; xcodebuild -version | tee -a "$GITHUB_STEP_SUMMARY"
