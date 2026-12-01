@@ -3,7 +3,9 @@
  *   GET  /health             -> { ok, version }
  *   GET  /search?q=...       -> { courses: [...] }       any sign-in, counted
  *   GET  /course?id=...      -> { course: {...} }        any sign-in, counted, saved to the library
- *   GET  /withdrawn          -> { courses: [...] }       withdrawn courses: names, tee figures, ids
+ *   GET  /withdrawn          -> { courses: [...] }       withdrawn courses: names, tee figures, ids;
+ *                               also notes one round setup per person per day (usage.js)
+ *   GET  /usage-stats?from=&to= -> counts of round setups and posted cards  no sign-in, no names
  *   GET  /scan-status        -> { left, why }            about how many pictures can still be read today
  *   POST /scan  {image}      -> { scan: {course, tees} } any sign-in, counted: reads a scorecard photo
  *   POST /verify {scanIds, replaceId?, name?} -> { course }  signed-in only: a verified card replaces the course
@@ -47,6 +49,7 @@ import { finishDeletions, purgeBackups, authAdmin, STATE as DELETION_STATE } fro
 import * as caddie from "./caddie.js";
 import * as follow from "./follow.js";
 import * as game from "./game.js";
+import * as usage from "./usage.js";
 
 /* Must match the daily line in wrangler.toml. 07:00 UTC = 3 am Toronto (summer), 2 am (winter). */
 const DAILY = "0 7 * * *";
@@ -77,7 +80,7 @@ async function caller(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const h = cors(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     const url = new URL(req.url);
@@ -87,7 +90,7 @@ export default {
          which readers take as "keep out of everything", so the daily Scorecard check could not
          read /cleanup-status. Only the two public, no-names pages are open; the rest stays closed. */
       if (url.pathname === "/robots.txt") {
-        return new Response("User-agent: *\nAllow: /cleanup-status\nAllow: /health\nDisallow: /\n",
+        return new Response("User-agent: *\nAllow: /cleanup-status\nAllow: /health\nAllow: /usage-stats\nDisallow: /\n",
           { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", ...h } });
       }
       if (url.pathname === "/cleanup-status" && req.method === "GET") {
@@ -104,6 +107,15 @@ export default {
            Scorecard check can read the details. The plain address keeps the 503 the watchdog needs. */
         const view = url.searchParams.get("view") === "1";
         return reply(st, st.ok || view ? 200 : 503, h);   /* 503 makes the watchdog send its email */
+      }
+
+      /* How much The Marker is used (usage.js, Willy 1 Dec 2026): counts only, no names.
+         Read by Cuberoot's daily report job. ?from=&to= in milliseconds; default the last 24 hours. */
+      if (url.pathname === "/usage-stats" && req.method === "GET") {
+        const to = Number(url.searchParams.get("to")) || Date.now();
+        const from = Number(url.searchParams.get("from")) || to - 86_400_000;
+        if (!(from > 0 && to > from && to - from <= 40 * 86_400_000)) return reply({ error: "BAD_PERIOD" }, 400, h);
+        return reply(await usage.stats(fsFor(env), { from, to }), 200, h);
       }
 
       /* The Scorecard's sign-in emails (sendlink.js): nobody is signed in yet. */
@@ -133,10 +145,20 @@ export default {
         catch (e) { return reply({ error: e instanceof search.LimitReached ? "LIMIT" : e.message }, 200, h); }
       }
       if (url.pathname === "/course" && req.method === "GET") {
-        try { return reply({ course: await search.course(fs, who, url.searchParams.get("id"), await search.golfKey(fs, env)) }, 200, h); }
+        try {
+          const picked = await search.course(fs, who, url.searchParams.get("id"), await search.golfKey(fs, env));
+          /* The course picked from a search, added to today's setup (usage.js), after the answer. */
+          const noted = usage.recordCourse(fs, who, picked && picked.name);
+          if (ctx && ctx.waitUntil) ctx.waitUntil(noted); else await noted;
+          return reply({ course: picked }, 200, h);
+        }
         catch (e) { return reply({ error: e instanceof search.LimitReached ? "LIMIT" : e.message }, 200, h); }
       }
       if (url.pathname === "/withdrawn" && req.method === "GET") {
+        /* Asked each time someone opens "Choose a course": one round setup noted (usage.js),
+           after the answer, so the app never waits for it. */
+        const noted = usage.recordSetup(fs, who);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(noted); else await noted;
         return reply({ courses: await search.withdrawnList(fs) }, 200, h);
       }
       if (url.pathname === "/scan-status" && req.method === "GET") {

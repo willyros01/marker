@@ -119,6 +119,26 @@ export function client({ project, token, base = "https://firestore.googleapis.co
       return paths.map((p) => out.get(p) || null);
     },
 
+    /* How many documents of one top-level collection match every
+       [field, op, value] filter, without reading them (a count costs one
+       read per 1,000 matches). A Date value is compared as a timestamp.
+       Added 1 Dec 2026 for the Marker usage report. */
+    async count(collectionId, filters = []) {
+      const val = (v) => (v instanceof Date ? { timestampValue: v.toISOString() } : toValue(v));
+      const ff = ([field, op, value]) => ({ fieldFilter: { field: { fieldPath: field }, op, value: val(value) } });
+      const where = filters.length === 0 ? undefined
+        : filters.length === 1 ? ff(filters[0])
+        : { compositeFilter: { op: "AND", filters: filters.map(ff) } };
+      const rows = await call("POST", `${base}/${root}:runAggregationQuery`, {
+        structuredAggregationQuery: {
+          structuredQuery: { from: [{ collectionId }], ...(where ? { where } : {}) },
+          aggregations: [{ alias: "n", count: {} }],
+        },
+      });
+      const r = (Array.isArray(rows) ? rows : []).find((x) => x.result);
+      return r ? Number(fromValue(r.result.aggregateFields.n)) || 0 : 0;
+    },
+
     /* The names of the collections under one document. */
     async listCollectionIds(path) {
       const r = await call("POST", `${base}/${name(path)}:listCollectionIds`, {});
@@ -132,7 +152,8 @@ export function client({ project, token, base = "https://firestore.googleapis.co
   };
 }
 
-const f = ([field, op, value]) => ({ field: { fieldPath: field }, op, value: toValue(value) });
+/* A Date value is compared as a timestamp (1 Dec 2026, usage report). */
+const f = ([field, op, value]) => ({ field: { fieldPath: field }, op, value: value instanceof Date ? { timestampValue: value.toISOString() } : toValue(value) });
 
 /* ---- write builders for commit() ----
  *   set:    the whole document becomes `data`.
