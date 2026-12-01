@@ -3,8 +3,9 @@
  * No app change: every time someone opens "Choose a course" to set up a
  * round, the app asks this worker for the withdrawn courses (/withdrawn).
  * That call carries who is asking (signed in, or a guest with the anonymous
- * sign-in), so the worker notes one round setup per person per Toronto day in
- * markerUsage/{day}_{uid}: { day, ms, guest }. No golfers' names.
+ * sign-in), so the worker notes a round setup per person per Toronto day in
+ * markerUsage/{day}_{uid} (and {day}_{uid}_2 for a signed-in golfer's second
+ * round, 3+ hours later): { day, ms, guest }. No golfers' names.
  * The course is known only when the scorer picks one from a search (/course);
  * then it is added to that setup. Courses picked from the saved list or the
  * phone's recent courses never reach the worker, so they show only through
@@ -22,27 +23,45 @@ const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year
 /* The Toronto date of a moment, as YYYY-MM-DD. */
 export const torontoDay = (ms) => DAY.format(new Date(ms));
 
+/* Signed-in golfers: at most 2 rounds a day, the second only when it starts
+   at least 3 hours after the first (Willy, 1 Dec 2026: opening "Choose a
+   course" again for the same round must not count twice). Guests: 1 a day. */
+export const SECOND_AFTER_MS = 3 * 3_600_000;
+const idOf = (who, now) => `${torontoDay(now)}_${String(who.uid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128)}`;
+const exists = (e) => e && (e.status === 409 || /ALREADY_EXISTS/.test(String(e.message)));
+
 /* Note one round setup. Never throws: the app's call must not suffer. */
 export async function recordSetup(fs, who, { now = Date.now() } = {}) {
   try {
     if (!who || !who.uid) return "skipped";
-    const day = torontoDay(now);
-    const id = `${day}_${String(who.uid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128)}`;
-    await fs.commit([setWrite(fs, `markerUsage/${id}`, { day, ms: now, guest: !!who.anonymous }, { exists: false })]);
-    return "noted";
+    const id = idOf(who, now);
+    const data = { day: torontoDay(now), ms: now, guest: !!who.anonymous };
+    try {
+      await fs.commit([setWrite(fs, `markerUsage/${id}`, data, { exists: false })]);
+      return "noted";
+    } catch (e) { if (!exists(e)) throw e; }
+    if (who.anonymous) return "already";
+    const first = await fs.get(`markerUsage/${id}`);
+    if (!first || now - Number(first.data.ms) < SECOND_AFTER_MS) return "already";
+    try {
+      await fs.commit([setWrite(fs, `markerUsage/${id}_2`, data, { exists: false })]);
+      return "noted second";
+    } catch (e) { if (!exists(e)) throw e; }
+    return "already";
   } catch (e) {
-    if (e && (e.status === 409 || /ALREADY_EXISTS/.test(String(e.message)))) return "already";
     console.log("usage note failed (nothing lost but the count):", e && e.message);
     return "failed";
   }
 }
 
-/* Add the course picked from a search to today's setup of this person. */
+/* Add the course picked from a search to this person's latest setup today. */
 export async function recordCourse(fs, who, name, { now = Date.now() } = {}) {
   try {
     if (!who || !who.uid || !name) return "skipped";
-    const id = `${torontoDay(now)}_${String(who.uid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128)}`;
-    await fs.commit([updateWrite(fs, `markerUsage/${id}`, { course: String(name).slice(0, 120) }, { exists: true })]);
+    const id = idOf(who, now);
+    const second = who.anonymous ? null : await fs.get(`markerUsage/${id}_2`);
+    const path = `markerUsage/${second ? id + "_2" : id}`;
+    await fs.commit([updateWrite(fs, path, { course: String(name).slice(0, 120) }, { exists: true })]);
     return "noted";
   } catch (e) {
     if (e && e.notFound) return "no setup";

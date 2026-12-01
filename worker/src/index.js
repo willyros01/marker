@@ -4,7 +4,7 @@
  *   GET  /search?q=...       -> { courses: [...] }       any sign-in, counted
  *   GET  /course?id=...      -> { course: {...} }        any sign-in, counted, saved to the library
  *   GET  /withdrawn          -> { courses: [...] }       withdrawn courses: names, tee figures, ids;
- *                               also notes one round setup per person per day (usage.js)
+ *                               also notes a round setup (usage.js: guests 1 a day, signed in 2, 3+ hours apart)
  *   GET  /usage-stats?from=&to= -> counts of round setups and posted cards  no sign-in, no names
  *   GET  /scan-status        -> { left, why }            about how many pictures can still be read today
  *   POST /scan  {image}      -> { scan: {course, tees} } any sign-in, counted: reads a scorecard photo

@@ -41,6 +41,24 @@ test("One round setup per person per day, guest or signed in", async () => {
   assert.equal(await recordSetup(db, null, { now: T }), "skipped");
 });
 
+test("Signed in: a second round only 3+ hours after the first, never a third; guests stay at one", async () => {
+  const db = fs({});
+  const H = 3_600_000;
+  const anna = { uid: "anna", anonymous: false };
+  const guest = { uid: "g9", anonymous: true };
+  assert.equal(await recordSetup(db, anna, { now: T }), "noted");
+  assert.equal(await recordSetup(db, anna, { now: T + 2 * H }), "already");          /* same round, opened again */
+  assert.equal(await recordSetup(db, anna, { now: T + 3 * H }), "noted second");     /* a second round */
+  assert.equal(await recordSetup(db, anna, { now: T + 6 * H }), "already");          /* never a third */
+  assert.equal(db.docs.get("markerUsage/2026-12-01_anna_2").data.ms, T + 3 * H);
+  await recordCourse(db, anna, "Lakeview Golf Course", { now: T + 3 * H + 60_000 });
+  assert.equal(db.docs.get("markerUsage/2026-12-01_anna_2").data.course, "Lakeview Golf Course");
+  assert.equal(db.docs.get("markerUsage/2026-12-01_anna").data.course, undefined);
+  assert.equal(await recordSetup(db, guest, { now: T }), "noted");
+  assert.equal(await recordSetup(db, guest, { now: T + 5 * H }), "already");
+  assert.equal(db.docs.has("markerUsage/2026-12-01_g9_2"), false);
+});
+
 test("A failed note never throws (the app's call must not suffer)", async () => {
   const db = fs({});
   db.failNext = new Error("Firestore 503: down");
