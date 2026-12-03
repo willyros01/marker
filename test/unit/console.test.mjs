@@ -141,3 +141,32 @@ test("Cloud: no usage access (setup script not run) is reported, not hidden", as
   const g = google({ deny: true });
   await assert.rejects(c.cloud("tok", "fidunio-fef13", { now: NOW, fetchFn: g.fetchFn }), (e) => e.status === 403);
 });
+
+test("App Store: nothing saved yet says so plainly", async () => {
+  assert.deepEqual(await c.appStore(fakeFs({})), { ready: false });
+});
+
+test("App Store: per app the last 30 days, 7/30/365-day totals and countries; apps without downloads still listed", async () => {
+  const state = {
+    latestDay: "2026-12-02", updatedAt: "2026-12-03T13:30:00Z",
+    apps: { "111": { name: "Fairpot" }, "222": { name: "The Marker" }, "333": { name: "SpendRecorder" } },
+    days: {
+      "2026-12-02": { "111": { d: 3, r: 0, u: 5, c: { CA: 2, PH: 1 } }, "222": { d: 1, r: 0, u: 0, c: { CA: 1 } } },
+      "2026-11-30": { "111": { d: 2, r: 1, u: 0, c: { US: 2 } } },
+      "2026-10-01": { "111": { d: 10, r: 0, u: 0, c: { PH: 10 } } },
+      "2026-12-01": {},
+    },
+  };
+  const r = await c.appStore(fakeFs({ "consoleData/appStore": { json: JSON.stringify(state) } }));
+  assert.equal(r.ready, true);
+  assert.equal(r.daily.length, 30);
+  assert.deepEqual(r.daily[29], { day: "2026-12-02", downloads: 4 });
+  assert.deepEqual(r.daily[27], { day: "2026-11-30", downloads: 2 });
+  assert.deepEqual(r.totals, { latest: 4, days7: 6, days30: 6, year: 16 });
+  const f = r.apps.find((a) => a.name === "Fairpot");
+  assert.deepEqual([f.latest, f.days7, f.days30, f.year, f.updates30], [3, 5, 5, 15, 5]);
+  assert.deepEqual(f.countries30, [{ code: "CA", downloads: 2 }, { code: "US", downloads: 2 }, { code: "PH", downloads: 1 }]);
+  assert.deepEqual(f.countriesYear[0], { code: "PH", downloads: 11 });
+  assert.deepEqual(r.apps.map((a) => a.name), ["Fairpot", "The Marker", "SpendRecorder"]);
+  assert.equal(r.apps[2].year, 0);
+});

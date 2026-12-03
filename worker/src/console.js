@@ -11,6 +11,8 @@
  *                                (the same counts as the 9:17 am email)
  *   POST /console/marker      -> The Marker usage: today, yesterday (as the email)
  *   POST /console/projects    -> the Google projects whose usage the helper may read
+ *   POST /console/appstore    -> App Store downloads per app: each of the last 30 Apple days,
+ *                                7 / 30 / 365 days, and per country (saved by console-appstore.yml)
  *   POST /console/cloud {project} -> one project's usage now: functions (runs, paid
  *                                hours) and database (reads, writes, deletes) for
  *                                today, yesterday, each day this month
@@ -311,4 +313,37 @@ export async function cloud(token, project, { now = Date.now(), fetchFn = (...a)
     free: { hoursMonth: FREE_HOURS, db: FREE },
     warnings,
   };
+}
+
+/* ---------- App Store downloads (saved twice a day by console-appstore.yml) ---------- */
+const sumObj = (into, from) => { for (const [k, v] of Object.entries(from || {})) into[k] = (into[k] || 0) + v; return into; };
+const topList = (o, n = 40) => Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+  .slice(0, n).map(([code, downloads]) => ({ code, downloads }));
+
+export async function appStore(fs) {
+  const doc = await fs.get("consoleData/appStore");
+  if (!doc || !doc.data.json) return { ready: false };
+  const s = JSON.parse(doc.data.json);
+  const latest = s.latestDay;
+  if (!latest) return { ready: false };
+  const back = (n) => addDays(latest, -n);
+  const span = (from) => Object.keys(s.days).filter((d) => d > from && d <= latest);
+  const last30 = Array.from({ length: 30 }, (_, i) => back(29 - i));
+  const ids = new Set(Object.keys(s.apps));
+  for (const d of Object.values(s.days)) for (const id of Object.keys(d)) ids.add(id);
+  const apps = [...ids].map((id) => {
+    const name = (s.apps[id] && s.apps[id].name) || id;
+    const daily = last30.map((day) => ({ day, downloads: ((s.days[day] || {})[id] || {}).d || 0 }));
+    const total = (from) => span(from).reduce((t, d) => t + (((s.days[d] || {})[id] || {}).d || 0), 0);
+    const updates30 = span(back(30)).reduce((t, d) => t + (((s.days[d] || {})[id] || {}).u || 0), 0);
+    const c30 = {}, cYear = {};
+    for (const d of span(back(30))) sumObj(c30, ((s.days[d] || {})[id] || {}).c);
+    for (const d of span(back(365))) sumObj(cYear, ((s.days[d] || {})[id] || {}).c);
+    return { id, name, latest: daily[29].downloads, days7: total(back(7)), days30: total(back(30)), year: total(back(365)),
+      updates30, daily, countries30: topList(c30), countriesYear: topList(cYear) };
+  }).sort((a, b) => (b.year - a.year) || a.name.localeCompare(b.name));
+  const all = last30.map((day, i) => ({ day, downloads: apps.reduce((t, a) => t + a.daily[i].downloads, 0) }));
+  return { ready: true, latestDay: latest, updatedAt: s.updatedAt, daysKept: Object.keys(s.days).length,
+    totals: { latest: all[29].downloads, days7: apps.reduce((t, a) => t + a.days7, 0), days30: apps.reduce((t, a) => t + a.days30, 0), year: apps.reduce((t, a) => t + a.year, 0) },
+    daily: all, apps };
 }

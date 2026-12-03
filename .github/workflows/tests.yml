@@ -7,6 +7,8 @@ on:
     paths-ignore:
       - build/console/**
       - .github/workflows/console-adhoc.yml
+      - build/appstore/**
+      - .github/workflows/console-appstore.yml
   workflow_dispatch:
 
 permissions:

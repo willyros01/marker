@@ -154,6 +154,7 @@ export default {
         if (url.pathname === "/console/people") return reply(await consoleFigures.people(fs), 200, h);
         if (url.pathname === "/console/downloads") return reply(await consoleFigures.downloads(), 200, h);
         if (url.pathname === "/console/marker") return reply(await consoleFigures.marker(fs), 200, h);
+        if (url.pathname === "/console/appstore") return reply(await consoleFigures.appStore(fs), 200, h);
         if (url.pathname === "/console/projects" || url.pathname === "/console/cloud") {
           let token;
           try { token = await accessToken(env.SA_KEY, undefined, USAGE_SCOPE); }

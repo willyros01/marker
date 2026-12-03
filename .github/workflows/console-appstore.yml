@@ -1,0 +1,52 @@
+name: Console app — App Store downloads
+
+# Willy's console app (3 Dec 2026): reads Apple's daily sales reports and
+# keeps downloads per app, per day and per country where only The Marker's
+# helper can read them (build/appstore/appstore.mjs). Twice a day, since
+# Apple publishes each day's report the next morning.
+on:
+  push:
+    branches: [main]
+    paths:
+      - build/appstore/**
+      - .github/workflows/console-appstore.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "23 13 * * *"   # about 8:23 am Toronto
+    - cron: "23 19 * * *"   # about 2:23 pm Toronto
+
+permissions:
+  contents: read
+  id-token: write   # keyless sign-in to Google
+
+concurrency:
+  group: console-appstore
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the report reading (offline)
+        run: node build/appstore/appstore.mjs --self-test
+      - name: Keyless Google sign-in (The Marker's deploy identity)
+        id: auth
+        uses: google-github-actions/auth@v3.0.0
+        with:
+          workload_identity_provider: projects/811267714235/locations/global/workloadIdentityPools/scorecard-github/providers/marker-provider
+          service_account: marker-deployer@scorecard-f41b8.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Read Apple's reports and save the figures
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VENDOR: "94897250"   # Willy's Apple vendor number (not a secret)
+          GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROJECT: scorecard-f41b8
+        run: node build/appstore/appstore.mjs
