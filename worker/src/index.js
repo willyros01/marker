@@ -1,6 +1,7 @@
 /* The Marker worker (Cloudflare). See docs in the design document.
  *
  *   GET  /health             -> { ok, version }
+ *   GET  /udid ...           -> device ID page for Willy's Ad Hoc console app (udid.js), nothing stored
  *   GET  /search?q=...       -> { courses: [...] }       any sign-in, counted
  *   GET  /course?id=...      -> { course: {...} }        any sign-in, counted, saved to the library
  *   GET  /withdrawn          -> { courses: [...] }       withdrawn courses: names, tee figures, ids;
@@ -50,6 +51,7 @@ import * as caddie from "./caddie.js";
 import * as follow from "./follow.js";
 import * as game from "./game.js";
 import * as usage from "./usage.js";
+import { udidRoute } from "./udid.js";
 
 /* Must match the daily line in wrangler.toml. 07:00 UTC = 3 am Toronto (summer), 2 am (winter). */
 const DAILY = "0 7 * * *";
@@ -93,6 +95,8 @@ export default {
         return new Response("User-agent: *\nAllow: /cleanup-status\nAllow: /health\nAllow: /usage-stats\nDisallow: /\n",
           { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", ...h } });
       }
+      /* Device ID page for Willy's Ad Hoc console app (udid.js, 3 Dec 2026): no sign-in, nothing stored. */
+      if (url.pathname === "/udid" || url.pathname.startsWith("/udid/")) return await udidRoute(req, url);
       if (url.pathname === "/cleanup-status" && req.method === "GET") {
         const st = await cleanupStatus(fsFor(env));
         /* The 5-minute deletion job too (13 Nov 2026): stale after 2 hours. */
