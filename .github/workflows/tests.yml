@@ -3,6 +3,10 @@ name: Tests (app logic and Firebase rules)
 # Runs on every push. Uses the Firebase emulator only; nothing live is touched.
 on:
   push:
+    # Willy's console app has its own tests and build (console-adhoc.yml, 3 Dec 2026).
+    paths-ignore:
+      - build/console/**
+      - .github/workflows/console-adhoc.yml
   workflow_dispatch:
 
 permissions:

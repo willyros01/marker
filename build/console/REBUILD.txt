@@ -1,0 +1,2 @@
+Change this file (on the console-build branch) to build the console app again.
+2026-12-03: sign out now asks with a Cancel / Sign out box

@@ -9,7 +9,9 @@ name: Console app (Ad Hoc, Willy's iPhone and iPad)
 # Starts when this file or build/console/ changes, or by hand.
 on:
   push:
-    branches: [main]
+    # A new build: change build/console/REBUILD.txt on the console-build branch
+    # (no web app re-publish, no Marker test run).
+    branches: [main, console-build]
     paths:
       - .github/workflows/console-adhoc.yml
       - build/console/**
