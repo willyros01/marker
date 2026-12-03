@@ -1,0 +1,69 @@
+name: Console app (Ad Hoc, Willy's iPhone and iPad)
+
+# Willy's own console app (code: willyros01/console). Kept here because this
+# repository holds his Apple signing access (Willy, 3 Dec 2026).
+# 1. simulator tests on an iPhone and an iPad (stops at the first failure);
+# 2. registers his two devices with Apple if needed;
+# 3. builds with Xcode 27 and signs Ad Hoc for those two devices only;
+# 4. asks the Cuberoot site to publish it at www.cuberoot-systems.com/console/.
+# Starts when this file or build/console/ changes, or by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/console-adhoc.yml
+      - build/console/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: console-adhoc
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: xcode-27   # Apple: Xcode 27.0 SDK for every new build (Willy, 29 Nov 2026)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: willyros01/console
+          path: console-src
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test in the simulators, then build for Willy's devices
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: bash build/console/adhoc.sh
+      - name: Keep the signed app for the Cuberoot site
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-ipa
+          path: |
+            out/Console.ipa
+            out/console-build.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Ask the Cuberoot site to publish it
+        env:
+          TOKEN: ${{ secrets.CUBEROOT_DISPATCH_TOKEN }}
+          ARTIFACT: ${{ steps.upload.outputs.artifact-id }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::warning title=Not published::No CUBEROOT_DISPATCH_TOKEN"; exit 1; fi
+          code=$(curl -s -o /tmp/d.txt -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/willyros01/Cuberoot/actions/workflows/publish-console.yml/dispatches \
+            -d "{\"ref\":\"main\",\"inputs\":{\"run_id\":\"${GITHUB_RUN_ID}\",\"artifact_id\":\"${ARTIFACT}\"}}")
+          if [ "$code" = "204" ]; then echo "Cuberoot publisher started."; else echo "Publisher not started: GitHub answered $code"; head -c 300 /tmp/d.txt; exit 1; fi
