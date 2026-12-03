@@ -164,8 +164,9 @@ export default {
             if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project)) return reply({ error: "BAD_PROJECT" }, 400, h);
             return reply(await consoleFigures.cloud(token, project), 200, h);
           } catch (e) {
-            /* 403: the setup script has not given the helper usage access to this project yet. */
-            if (e && e.status === 403) return reply({ error: "NO_USAGE_ACCESS" }, 200, h);
+            /* Google refused (403 and the like): its own words go to the app, which shows them
+               on the project's line, so the reason is plain to see (3 Dec 2026). */
+            if (e && e.status >= 400 && e.status < 500) return reply({ error: `Google answered ${e.status}: ${e.why || "no reason given"}` }, 200, h);
             throw e;
           }
         }

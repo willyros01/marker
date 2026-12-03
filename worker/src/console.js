@@ -162,7 +162,14 @@ const MON = "https://monitoring.googleapis.com/v3/projects/";
 async function gcall(fetchFn, token, url) {
   const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
   const text = await res.text();
-  if (!res.ok) { const e = new Error(`Google answered ${res.status}`); e.status = res.status; throw e; }
+  if (!res.ok) {
+    let why = "";
+    try { why = String((JSON.parse(text).error || {}).message || ""); } catch { why = text; }
+    const e = new Error(`Google answered ${res.status}`);
+    e.status = res.status;
+    e.why = why.replace(/\s+/g, " ").slice(0, 200);   /* Google's own words, shown to Willy */
+    throw e;
+  }
   return text ? JSON.parse(text) : {};
 }
 
