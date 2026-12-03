@@ -77,9 +77,9 @@ test("Downloads: a bad answer is an error, never a made-up number", async () => 
 
 /* A stand-in for Google's usage counters. */
 function google({ deny = false } = {}) {
-  const calls = [];
-  const fetchFn = async (url) => {
-    calls.push(url);
+  const calls = [], heads = [];
+  const fetchFn = async (url, init = {}) => {
+    calls.push(url); heads.push(init.headers || {});
     if (deny) return new Response("{}", { status: 403 });
     if (url.startsWith("https://cloudresourcemanager")) {
       return new Response(JSON.stringify({ projects: [
@@ -103,7 +103,7 @@ function google({ deny = false } = {}) {
     else if (f.includes("delete_count")) ts = [];
     return new Response(JSON.stringify({ timeSeries: ts }), { status: 200 });
   };
-  return { fetchFn, calls };
+  return { fetchFn, calls, heads };
 }
 
 test("Projects: only active ones, sorted by name", async () => {
@@ -116,6 +116,7 @@ test("Cloud: today so far, yesterday, the month and each day, counted as the ema
   const r = await c.cloud("tok", "fidunio-fef13", { now: NOW, fetchFn: g.fetchFn });
   assert.equal(g.calls.length, 14);   /* 7 counters x 2 windows: well under Cloudflare's 50 */
   assert.ok(g.calls.every((u) => u.startsWith("https://monitoring.googleapis.com/v3/projects/fidunio-fef13/timeSeries?")));
+  assert.ok(g.heads.every((h) => h["x-goog-user-project"] === "fidunio-fef13"), "asked on FIDUNIO's account, which has billing");
   /* helpalertsweepv1: 1 paid hour a day; oldFn (1st generation): 10 runs x 360 s = 1 hour a day.
      helpAlertSweepV1 is the same function under the old counter: counted once. */
   assert.deepEqual(r.today.functions, [{ name: "helpalertsweepv1", runs: 1440, hours: 1 }, { name: "oldFn", runs: 10, hours: 1 }]);

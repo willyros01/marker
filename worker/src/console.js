@@ -159,8 +159,14 @@ export async function marker(fs, { now = Date.now() } = {}) {
 
 /* ---------- Google usage counters ---------- */
 const MON = "https://monitoring.googleapis.com/v3/projects/";
+/* Google only answers usage questions for a project with billing switched on
+   (3 Dec 2026: The Scorecard's own project has none, so every answer was 403).
+   The questions are therefore asked "on FIDUNIO's account", which has billing.
+   Reading usage is free (Google's first million reads a month cost nothing).
+   Allowed once by Willy's setup script cmq.txt. */
+export const QUOTA_PROJECT = "fidunio-fef13";
 async function gcall(fetchFn, token, url) {
-  const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, "x-goog-user-project": QUOTA_PROJECT } });
   const text = await res.text();
   if (!res.ok) {
     let why = "";
