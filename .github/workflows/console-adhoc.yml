@@ -6,16 +6,19 @@ name: Console app (Ad Hoc, Willy's iPhone and iPad)
 # 2. registers his two devices with Apple if needed;
 # 3. builds with Xcode 27 and signs Ad Hoc for those two devices only;
 # 4. asks the Cuberoot site to publish it at www.cuberoot-systems.com/console/.
-# Starts when this file or build/console/ changes, or by hand.
+# Starts when build/console/ changes, by hand, or by the daily renewal check.
 on:
   push:
     # A new build: change build/console/REBUILD.txt on the console-build branch
     # (no web app re-publish, no Marker test run).
     branches: [main, console-build]
     paths:
-      - .github/workflows/console-adhoc.yml
       - build/console/**
   workflow_dispatch:
+  # Daily check whether the Ad Hoc signature is near its end (the check job below).
+  # Willy, 3 Dec 2026: rebuild by itself after each yearly Apple membership renewal.
+  schedule:
+    - cron: "41 10 * * *"   # about 5:41 am Toronto
 
 permissions:
   contents: read
@@ -25,7 +28,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      build: ${{ steps.when.outputs.build }}
+    steps:
+      - name: Is it time to rebuild?
+        id: when
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "build=yes" >> "$GITHUB_OUTPUT"; echo "Started by a change or by hand: building."; exit 0; fi
+          cat > /tmp/renew.mjs <<'JS'
+          /* Daily check (console-adhoc.yml, schedule): is it time to rebuild Willy's
+           * console app before its Ad Hoc signature runs out? (Willy, 3 Dec 2026)
+           * An Ad Hoc build works only until his Apple membership's renewal date, so:
+           *  - in the last 30 days: rebuild once a week (picks up a renewal made early);
+           *  - from 1 day before the end, and after it: rebuild once a day, so the day
+           *    after the yearly renewal a new build (good for another year) is out.
+           * Prints build=yes|no for the workflow. Changes nothing itself.
+           */
+          import fs from "node:fs";
+
+          const out = (k, v) => { if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); };
+          const day = 86400000;
+          const now = Date.now();
+          const r = await fetch(`https://raw.githubusercontent.com/willyros01/Cuberoot/main/console/build.json?t=${now}`);
+          if (!r.ok) { console.log(`RESULT: the published build report could not be read (${r.status})`); process.exit(1); }
+          const b = await r.json();
+          const expires = Date.parse(b.expires);
+          if (!Number.isFinite(expires)) { console.log("RESULT: the build report has no end date"); process.exit(1); }
+          /* When the published build was made: its own run (a daily check run is not a build). */
+          const run = await fetch(`https://api.github.com/repos/willyros01/marker/actions/runs/${Number(b.run_id)}`,
+            { headers: { ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}), Accept: "application/vnd.github+json" } }).then((x) => x.json());
+          const last = Date.parse(run.created_at || "");
+          if (!Number.isFinite(last)) { console.log("RESULT: the published build's run could not be found"); process.exit(1); }
+          const left = (expires - now) / day;
+          const since = (now - last) / day;
+          const build = (left <= 30 && since >= 7) || (left <= 1 && since >= 1);
+          console.log(`Console ${b.version} build ${b.build} works until ${b.expires.slice(0, 10)} (${left.toFixed(1)} days left); last build ${since.toFixed(1)} days ago.`);
+          console.log(build ? "RESULT: time to rebuild — starting the build." : "RESULT: no rebuild needed today.");
+          out("build", build ? "yes" : "no");
+          JS
+          node /tmp/renew.mjs
+
   build:
+    needs: check
+    if: needs.check.outputs.build == 'yes'
     runs-on: xcode-27   # Apple: Xcode 27.0 SDK for every new build (Willy, 29 Nov 2026)
     timeout-minutes: 60
     steps:
