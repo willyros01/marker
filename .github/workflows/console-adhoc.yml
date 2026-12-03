@@ -48,6 +48,14 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           RUN_NUMBER: ${{ github.run_number }}
         run: bash build/console/adhoc.sh
+      - name: Keep the test logs (only when something failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-test-logs
+          path: out/test-*.log
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Keep the signed app for the Cuberoot site
         id: upload
         uses: actions/upload-artifact@v4

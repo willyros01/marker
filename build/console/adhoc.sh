@@ -53,13 +53,18 @@ for kind in iPhone iPad; do
   SIM="$(pick "$kind")"
   [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; exit 1; }
   echo "--- 2. Simulator tests on an $kind ($(xcrun simctl list devices | grep "$SIM" | sed 's/^ *//' | cut -d'(' -f1))"
+  # Start the simulator first and wait until it is fully up (a cold iPad can be slow).
+  xcrun simctl boot "$SIM" 2>/dev/null || true
+  xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1 || { echo "RESULT: the $kind simulator did not start"; exit 1; }
   xcodebuild test -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$SIM" \
     -resultBundlePath "$TMP/tests-$kind.xcresult" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
     > "$TMP/test-$kind.log" 2>&1 && ok=1 || ok=0
   words "$kind" < "$TMP/test-$kind.log"
   if [ "$ok" != 1 ]; then
-    grep -E "error:|XCTAssert|: error" "$TMP/test-$kind.log" | tail -n 30
+    grep -E "error:|XCTAssert|: error" "$TMP/test-$kind.log" | tail -n 30 || true
+    echo "--- last lines of the $kind test log:"; tail -n 40 "$TMP/test-$kind.log" || true
+    mkdir -p out && cp "$TMP/test-$kind.log" "out/test-$kind.log" || true
     echo "RESULT: the $kind simulator tests FAILED — nothing was built"; exit 1
   fi
   echo "PASS: all $kind simulator tests"
