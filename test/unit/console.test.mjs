@@ -1,0 +1,142 @@
+/* console.js: figures for Willy's own console app (owner only, read only). */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fakeFs } from "./fakefs.mjs";
+import * as c from "../../worker/src/console.js";
+
+const NOW = Date.parse("2026-12-03T21:30:00Z");   /* 4:30 pm Toronto, 3 Dec */
+
+test("Toronto days: today, yesterday and the 1st start at Toronto midnight", () => {
+  const p = c.periods(NOW);
+  assert.equal(p.today, "2026-12-03");
+  assert.equal(p.yesterday, "2026-12-02");
+  assert.equal(p.month, "2026-12-01");
+  assert.equal(new Date(p.todayStart).toISOString(), "2026-12-03T05:00:00.000Z");
+  assert.equal(new Date(p.monthStart).toISOString(), "2026-12-01T05:00:00.000Z");
+  assert.equal(new Date(c.dayStart("2026-07-04")).toISOString(), "2026-07-04T04:00:00.000Z");   /* summer time */
+});
+
+test("Only the active app owner gets in; guests and other members are refused", async () => {
+  const fs = fakeFs({ "appOwners/willy": { active: true }, "appOwners/old": { active: false } });
+  await c.requireOwner(fs, { uid: "willy", anonymous: false });
+  await assert.rejects(c.requireOwner(fs, { uid: "old", anonymous: false }), c.NotOwner);
+  await assert.rejects(c.requireOwner(fs, { uid: "member", anonymous: false }), c.NotOwner);
+  await assert.rejects(c.requireOwner(fs, { uid: "willy", anonymous: true }), c.NotOwner);
+});
+
+test("People: Public group count, golfer names first, hidden groups left out, newest first", async () => {
+  const fs = fakeFs({
+    "associations/PUBLIC": { name: "PUBLIC" },
+    "associations/G1": { name: "Golfing Buddies" },
+    "associations/OLD": { name: "Deleted group", hidden: true },
+    "associations/PUBLIC/members/u1": { uid: "u1", displayName: "ana@example.com", golferId: "A", lastSeenAt: "2026-12-03T14:00:00Z" },
+    "associations/G1/members/u1": { uid: "u1", displayName: "ana@example.com", golferId: "A", lastSeenAt: "2026-12-01T14:00:00Z" },
+    "associations/PUBLIC/members/u2": { uid: "u2", displayName: "Ben Reyes", lastSeenAt: "2026-11-20T14:00:00Z" },
+    "associations/PUBLIC/members/u3": { uid: "u3", displayName: "cora@example.com" },
+    "associations/G1/members/u4": { uid: "u4", displayName: "Willy", golferId: "W", lastSeenAt: "2026-12-03T20:00:00Z" },
+    "associations/OLD/members/u5": { uid: "u5", displayName: "Gone", lastSeenAt: "2026-12-03T20:30:00Z" },
+    "associations/G1/directory/A": { displayName: "Ana Cruz" },
+    "associations/G1/directory/W": { displayName: "Willy Rosales" },
+  });
+  const r = await c.people(fs, { now: NOW });
+  assert.equal(r.publicMembers, 3);
+  assert.equal(r.people, 4);
+  assert.equal(r.seenToday, 2);
+  assert.equal(r.notSeen, 1);
+  assert.deepEqual(r.lastSeen.map((p) => p.name), ["Willy Rosales", "Ana Cruz", "Ben Reyes", "cora@example.com"]);
+  assert.deepEqual(r.lastSeen[1].groups, ["Golfing Buddies", "Public group"]);
+  assert.equal(r.lastSeen[1].lastSeen, "2026-12-03T14:00:00.000Z");
+  assert.equal(r.lastSeen[3].lastSeen, null);
+  assert.ok(!JSON.stringify(r).includes("Gone"));
+});
+
+test("Downloads: today, yesterday and all time per app, from the same public counts as the email", async () => {
+  const asked = [];
+  const fetchFn = async (url, init) => {
+    const body = JSON.parse(init.body);
+    const app = url.match(/cuberoot_apk_clicks_v1\/([^:]+):/)[1];
+    const w = body.structuredAggregationQuery.structuredQuery.where;
+    const kind = !w ? "total" : w.compositeFilter ? "yesterday" : "today";
+    asked.push(`${app}:${kind}`);
+    if (kind === "yesterday") assert.deepEqual(w.compositeFilter.filters.map((f) => f.fieldFilter.value.timestampValue), ["2026-12-02T05:00:00.000Z", "2026-12-03T05:00:00.000Z"]);
+    if (kind === "today") assert.equal(w.fieldFilter.value.timestampValue, "2026-12-03T05:00:00.000Z");
+    const n = { today: 1, yesterday: 2, total: 40 }[kind];
+    return new Response(JSON.stringify([{ result: { aggregateFields: { clicks: { integerValue: String(n) } } } }]), { status: 200 });
+  };
+  const r = await c.downloads({ now: NOW, fetchFn });
+  assert.equal(asked.length, c.APPS.length * 3);
+  assert.equal(r.apps.length, 11);
+  assert.deepEqual(r.apps[0], { app: "FIDUNIO", today: 1, yesterday: 2, total: 40 });
+  assert.deepEqual(r.totals, { today: 11, yesterday: 22, total: 440 });
+});
+
+test("Downloads: a bad answer is an error, never a made-up number", async () => {
+  const fetchFn = async () => new Response("[]", { status: 200 });
+  await assert.rejects(c.downloads({ now: NOW, fetchFn }));
+});
+
+/* A stand-in for Google's usage counters. */
+function google({ deny = false } = {}) {
+  const calls = [];
+  const fetchFn = async (url) => {
+    calls.push(url);
+    if (deny) return new Response("{}", { status: 403 });
+    if (url.startsWith("https://cloudresourcemanager")) {
+      return new Response(JSON.stringify({ projects: [
+        { projectId: "scorecard-f41b8", name: "The Scorecard", lifecycleState: "ACTIVE" },
+        { projectId: "fidunio-fef13", name: "FIDUNIO", lifecycleState: "ACTIVE" },
+        { projectId: "gone-1", name: "Old", lifecycleState: "DELETE_REQUESTED" }] }), { status: 200 });
+    }
+    const u = new URL(url);
+    const f = u.searchParams.get("filter");
+    const daily = u.searchParams.get("aggregation.alignmentPeriod") === "86400s";
+    const ends = daily ? ["2026-12-02T05:00:00Z", "2026-12-03T05:00:00Z"] : ["2026-12-03T21:30:00Z"];   /* Dec 1, Dec 2 / today */
+    const pts = (v) => ends.map((e) => ({ interval: { endTime: e }, value: v }));
+    let ts = [];
+    if (f.includes("billable_instance_time")) ts = [{ resource: { labels: { service_name: "helpalertsweepv1" } }, points: pts({ doubleValue: 3600 }) }];
+    else if (f.includes("request_count")) ts = [{ resource: { labels: { service_name: "helpalertsweepv1" } }, points: pts({ int64Value: "1440" }) }];
+    else if (f.includes("execution_count")) ts = [{ resource: { labels: { function_name: "oldFn" } }, points: pts({ int64Value: "10" }) },
+      { resource: { labels: { function_name: "helpAlertSweepV1" } }, points: pts({ int64Value: "1440" }) }];
+    else if (f.includes("execution_times")) ts = [{ resource: { labels: { function_name: "oldFn" } }, points: pts({ distributionValue: { count: "10", mean: 36e10 } }) }];
+    else if (f.includes("read_count")) ts = [{ resource: { labels: { project_id: "p" } }, points: pts({ int64Value: "45000" }) }];
+    else if (f.includes("write_count")) ts = [{ resource: { labels: { project_id: "p" } }, points: pts({ int64Value: "100" }) }];
+    else if (f.includes("delete_count")) ts = [];
+    return new Response(JSON.stringify({ timeSeries: ts }), { status: 200 });
+  };
+  return { fetchFn, calls };
+}
+
+test("Projects: only active ones, sorted by name", async () => {
+  const g = google();
+  assert.deepEqual(await c.projects("tok", { fetchFn: g.fetchFn }), [{ id: "fidunio-fef13", name: "FIDUNIO" }, { id: "scorecard-f41b8", name: "The Scorecard" }]);
+});
+
+test("Cloud: today so far, yesterday, the month and each day, counted as the email counts", async () => {
+  const g = google();
+  const r = await c.cloud("tok", "fidunio-fef13", { now: NOW, fetchFn: g.fetchFn });
+  assert.equal(g.calls.length, 14);   /* 7 counters x 2 windows: well under Cloudflare's 50 */
+  assert.ok(g.calls.every((u) => u.startsWith("https://monitoring.googleapis.com/v3/projects/fidunio-fef13/timeSeries?")));
+  /* helpalertsweepv1: 1 paid hour a day; oldFn (1st generation): 10 runs x 360 s = 1 hour a day.
+     helpAlertSweepV1 is the same function under the old counter: counted once. */
+  assert.deepEqual(r.today.functions, [{ name: "helpalertsweepv1", runs: 1440, hours: 1 }, { name: "oldFn", runs: 10, hours: 1 }]);
+  assert.equal(r.today.hours, 2);
+  assert.equal(r.yesterday.day, "2026-12-02");
+  assert.equal(r.yesterday.hours, 2);
+  assert.deepEqual(r.yesterday.db, { reads: 45000, writes: 100, deletes: 0 });
+  assert.equal(r.month.hours, 6);   /* Dec 1, Dec 2 and today */
+  assert.deepEqual(r.perDay, [{ day: "2026-12-01", hours: 2 }, { day: "2026-12-02", hours: 2 }, { day: "2026-12-03", hours: 2, soFar: true }]);
+  assert.equal(r.warnings.length, 4);   /* over 1 paid hour, and reads over 80% of free, today and yesterday */
+  assert.match(r.warnings[0], /2\.00 paid hours today so far \(most: helpalertsweepv1\)/);
+});
+
+test("Cloud on the 1st of the month: only today, no empty month query", async () => {
+  const g = google();
+  const r = await c.cloud("tok", "fidunio-fef13", { now: Date.parse("2026-12-01T15:00:00Z"), fetchFn: g.fetchFn });
+  assert.equal(g.calls.length, 7);
+  assert.deepEqual(r.perDay.map((d) => d.day), ["2026-12-01"]);
+});
+
+test("Cloud: no usage access (setup script not run) is reported, not hidden", async () => {
+  const g = google({ deny: true });
+  await assert.rejects(c.cloud("tok", "fidunio-fef13", { now: NOW, fetchFn: g.fetchFn }), (e) => e.status === 403);
+});

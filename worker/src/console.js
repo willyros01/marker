@@ -1,0 +1,301 @@
+/* console.js — figures for Willy's own console app (iPhone/iPad), 3 Dec 2026.
+ *
+ * Only the app owner (appOwners/{uid}, active) may read any of it: the app
+ * signs in with his Scorecard email and password and sends that sign-in.
+ * Everything is worked out here, on the server (App Design Guideline): the
+ * app only shows what it is given. Nothing is written anywhere.
+ *
+ *   POST /console/people      -> Public group member count and the last-seen list
+ *                                (by golfer name, as the Admin cockpit shows it)
+ *   POST /console/downloads   -> download-link clicks per app: today, yesterday, all time
+ *                                (the same counts as the 9:17 am email)
+ *   POST /console/marker      -> The Marker usage: today, yesterday (as the email)
+ *   POST /console/projects    -> the Google projects whose usage the helper may read
+ *   POST /console/cloud {project} -> one project's usage now: functions (runs, paid
+ *                                hours) and database (reads, writes, deletes) for
+ *                                today, yesterday, each day this month
+ *
+ * Cloudflare's free plan allows 50 outside calls per request, so each part is
+ * its own request (the cloud figures one project per request).
+ * Google usage counters are read with the helper's own identity, which may only
+ * read usage counters (Monitoring Viewer, given once by Willy's setup script).
+ */
+import { isAppOwner } from "./correct.js";
+import { stats as markerStats } from "./usage.js";
+
+export const PUBLIC_ID = "PUBLIC";
+export const TZ = "America/Toronto";
+export const FREE = { reads: 50000, writes: 20000, deletes: 20000 };   /* Firestore free amounts a day */
+export const FREE_HOURS = 50;      /* about: shared by all projects, a month */
+export const FN_HOURS_WARN = 1.0;  /* a project over this in a day gets a warning */
+
+export class NotOwner extends Error {}
+
+export async function requireOwner(fs, who) {
+  if (!who || who.anonymous || !(await isAppOwner(fs, who.uid))) throw new NotOwner("OWNER_ONLY");
+}
+
+/* ---------- Toronto days ---------- */
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+export const torontoDay = (ms) => DAY.format(new Date(ms));
+function offsetMinutes(ms) {
+  const part = new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "longOffset" })
+    .formatToParts(new Date(ms)).find((p) => p.type === "timeZoneName");
+  const m = part && part.value.match(/GMT([+-])(\d{2}):(\d{2})/);
+  return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
+}
+/* The moment a Toronto day (YYYY-MM-DD) starts. */
+export function dayStart(day) {
+  const utc = Date.parse(`${day}T00:00:00Z`);
+  let t = utc - offsetMinutes(utc) * 60000;
+  t = utc - offsetMinutes(t) * 60000;
+  return t;
+}
+const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export function periods(now) {
+  const today = torontoDay(now);
+  const yesterday = addDays(today, -1);
+  const month = `${today.slice(0, 8)}01`;
+  return { today, yesterday, month, todayStart: dayStart(today), yesterdayStart: dayStart(yesterday), monthStart: dayStart(month) };
+}
+
+/* ---------- The Scorecard: Public group and last seen ---------- */
+const ms = (v) => { const t = Date.parse(v || ""); return Number.isFinite(t) ? t : 0; };
+
+export async function people(fs, { now = Date.now() } = {}) {
+  const [groups, members, dirs] = await Promise.all([
+    fs.query("", "associations", [], 1000),
+    fs.queryGroup("members"),
+    fs.queryGroup("directory"),
+  ]);
+  const groupName = new Map(groups.filter((g) => g.data.hidden !== true)
+    .map((g) => [g.id, g.id === PUBLIC_ID ? "Public group" : String(g.data.name || g.id)]));
+  const golferNames = {};
+  for (const d of dirs) { const n = d.data.displayName; if (n && !golferNames[d.id]) golferNames[d.id] = String(n); }
+  const byUid = new Map();
+  let publicMembers = 0;
+  for (const m of members) {
+    const parts = m.path.split("/");   /* associations/{group}/members/{uid} */
+    if (parts.length !== 4 || parts[0] !== "associations") continue;
+    const group = parts[1];
+    if (!groupName.has(group)) continue;   /* a deleted (hidden) group */
+    if (group === PUBLIC_ID) publicMembers++;
+    const uid = String(m.data.uid || m.id);
+    const p = byUid.get(uid) || { name: "", lastSeen: 0, groups: [] };
+    p.lastSeen = Math.max(p.lastSeen, ms(m.data.lastSeenAt));
+    /* The golfer's own name first; an email only if there is nothing else (Willy, 6 Nov 2026). */
+    const golferName = m.data.golferId && golferNames[m.data.golferId];
+    const own = String(m.data.displayName || "");
+    if (golferName) p.name = golferName;
+    else if (!p.name || (p.name.includes("@") && own && !own.includes("@"))) p.name = own || p.name;
+    p.groups.push(groupName.get(group));
+    byUid.set(uid, p);
+  }
+  const everyone = [...byUid.values()];
+  const start = dayStart(torontoDay(now));
+  const list = everyone
+    .map((p) => ({ name: p.name || "Unnamed", groups: [...new Set(p.groups)].sort(), lastSeen: p.lastSeen ? new Date(p.lastSeen).toISOString() : null }))
+    .sort((a, b) => (ms(b.lastSeen) - ms(a.lastSeen)) || a.name.localeCompare(b.name));
+  return {
+    publicMembers,
+    people: everyone.length,
+    seenToday: everyone.filter((p) => p.lastSeen >= start).length,
+    seen7: everyone.filter((p) => p.lastSeen >= now - 7 * 86400000).length,
+    notSeen: everyone.filter((p) => !p.lastSeen).length,
+    lastSeen: list,
+  };
+}
+
+/* ---------- Download-link clicks (same source and counting as the 9:17 am email) ---------- */
+export const CLICKS_PROJECT = "split-it-44dea";
+export const CLICKS_KEY = "AIzaSyD2ZzzJCOz786VqTMZHpgVG_-FOi-KYI78";   /* public Firebase web key, as in Cuberoot's report */
+export const APPS = [["fidunio", "FIDUNIO"], ["scorecard", "Scorecard"], ["fairpot", "Fairpot"], ["wire", "Wire"],
+  ["spendrecorder", "SpendRecorder"], ["cloud-files", "Cloud Files"], ["marker", "The Marker"],
+  ["ate-windows", "ATE Windows"], ["ate-mac", "ATE Mac Universal"], ["ate", "ATE Android"], ["ate-linux", "ATE Linux"]];
+
+async function clickCount(fetchFn, app, from, to) {
+  const ts = (t) => ({ timestampValue: new Date(t).toISOString() });
+  const f = [];
+  if (from) f.push({ fieldFilter: { field: { fieldPath: "createdAt" }, op: "GREATER_THAN_OR_EQUAL", value: ts(from) } });
+  if (to) f.push({ fieldFilter: { field: { fieldPath: "createdAt" }, op: "LESS_THAN", value: ts(to) } });
+  const q = { from: [{ collectionId: "events" }] };
+  if (f.length === 1) q.where = f[0];
+  if (f.length === 2) q.where = { compositeFilter: { op: "AND", filters: f } };
+  const url = `https://firestore.googleapis.com/v1/projects/${CLICKS_PROJECT}/databases/(default)/documents/cuberoot_apk_clicks_v1/${app}:runAggregationQuery?key=${CLICKS_KEY}`;
+  const res = await fetchFn(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: q, aggregations: [{ alias: "clicks", count: {} }] } }) });
+  if (!res.ok) throw new Error(`clicks ${app}: ${res.status}`);
+  const data = await res.json();
+  const v = Array.isArray(data) && data[0] && data[0].result && data[0].result.aggregateFields.clicks.integerValue;
+  if (typeof v !== "string" || !/^\d+$/.test(v)) throw new Error(`clicks ${app}: no count`);
+  return Number(v);
+}
+
+export async function downloads({ now = Date.now(), fetchFn = (...a) => fetch(...a) } = {}) {
+  const p = periods(now);
+  const rows = await Promise.all(APPS.map(async ([app, name]) => {
+    const [today, yesterday, total] = await Promise.all([
+      clickCount(fetchFn, app, p.todayStart, null),
+      clickCount(fetchFn, app, p.yesterdayStart, p.todayStart),
+      clickCount(fetchFn, app, null, null),
+    ]);
+    return { app: name, today, yesterday, total };
+  }));
+  const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+  return { today: p.today, yesterday: p.yesterday, apps: rows, totals: { today: sum("today"), yesterday: sum("yesterday"), total: sum("total") } };
+}
+
+/* ---------- The Marker usage ---------- */
+export async function marker(fs, { now = Date.now() } = {}) {
+  const p = periods(now);
+  const [today, yesterday] = await Promise.all([
+    markerStats(fs, { from: p.todayStart, to: now }),
+    markerStats(fs, { from: p.yesterdayStart, to: p.todayStart }),
+  ]);
+  return { today: { day: p.today, ...today.period, courses: today.courses },
+    yesterday: { day: p.yesterday, ...yesterday.period, courses: yesterday.courses },
+    lifetime: today.lifetime, countedSince: today.setupsCountedSince };
+}
+
+/* ---------- Google usage counters ---------- */
+const MON = "https://monitoring.googleapis.com/v3/projects/";
+async function gcall(fetchFn, token, url) {
+  const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
+  const text = await res.text();
+  if (!res.ok) { const e = new Error(`Google answered ${res.status}`); e.status = res.status; throw e; }
+  return text ? JSON.parse(text) : {};
+}
+
+export async function projects(token, { fetchFn = (...a) => fetch(...a) } = {}) {
+  const out = [];
+  let page = "";
+  for (let i = 0; i < 10; i++) {
+    const d = await gcall(fetchFn, token, "https://cloudresourcemanager.googleapis.com/v1/projects?pageSize=200" + (page ? "&pageToken=" + encodeURIComponent(page) : ""));
+    for (const p of d.projects || []) if (p.lifecycleState === "ACTIVE") out.push({ id: p.projectId, name: p.name || p.projectId });
+    page = d.nextPageToken || "";
+    if (!page) break;
+  }
+  return out.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+}
+
+/* One metric, summed per name, either in one bucket (start..end) or per day
+   (start and end on Toronto midnights). Returns { name: { day: value } }. */
+async function metric(fetchFn, token, project, type, resource, groupBy, start, end, daily) {
+  const dist = groupBy === "dist";
+  const q = new URLSearchParams({
+    filter: `metric.type="${type}" AND resource.type="${resource}"`,
+    "interval.startTime": new Date(start).toISOString(),
+    "interval.endTime": new Date(end).toISOString(),
+    "aggregation.alignmentPeriod": `${daily ? 86400 : Math.max(60, Math.round((end - start) / 1000))}s`,
+    "aggregation.perSeriesAligner": dist ? "ALIGN_DELTA" : "ALIGN_SUM",
+    pageSize: "1000",
+  });
+  if (!dist) { q.set("aggregation.crossSeriesReducer", "REDUCE_SUM"); q.set("aggregation.groupByFields", groupBy); }
+  const out = {};
+  let page = "";
+  for (let i = 0; i < 20; i++) {
+    if (page) q.set("pageToken", page);
+    const d = await gcall(fetchFn, token, `${MON}${encodeURIComponent(project)}/timeSeries?${q}`);
+    for (const s of d.timeSeries || []) {
+      const labels = { ...((s.resource || {}).labels || {}), ...((s.metric || {}).labels || {}) };
+      const name = labels.service_name || labels.function_name || "database";
+      for (const pt of s.points || []) {
+        const v = pt.value || {};
+        const x = v.distributionValue
+          ? Number(v.distributionValue.count || 0) * Number(v.distributionValue.mean || 0) / 1e9
+          : Number(v.doubleValue ?? v.int64Value ?? 0);
+        /* A daily bucket belongs to the day 12 hours before its end (as the email counts). */
+        const day = daily ? torontoDay(Date.parse(pt.interval.endTime) - 12 * 3600000) : "now";
+        const n = (out[name] = out[name] || {});
+        n[day] = (n[day] || 0) + x;
+      }
+    }
+    page = d.nextPageToken || "";
+    if (!page) break;
+  }
+  return out;
+}
+
+/* All of one window: functions { name: { runs, seconds, gen1 } } per day, database per day. */
+async function usageWindow(fetchFn, token, project, start, end, daily) {
+  if (!(end > start)) return { fns: {}, db: {} };
+  const g = (type, res, by) => metric(fetchFn, token, project, type, res, by, start, end, daily);
+  const [runs, paid, runs1, time1, reads, writes, deletes] = await Promise.all([
+    g("run.googleapis.com/request_count", "cloud_run_revision", "resource.label.service_name"),
+    g("run.googleapis.com/container/billable_instance_time", "cloud_run_revision", "resource.label.service_name"),
+    g("cloudfunctions.googleapis.com/function/execution_count", "cloud_function", "resource.label.function_name"),
+    g("cloudfunctions.googleapis.com/function/execution_times", "cloud_function", "dist"),
+    g("firestore.googleapis.com/document/read_count", "firestore_instance", "resource.label.project_id"),
+    g("firestore.googleapis.com/document/write_count", "firestore_instance", "resource.label.project_id"),
+    g("firestore.googleapis.com/document/delete_count", "firestore_instance", "resource.label.project_id"),
+  ]);
+  const fns = {};   /* day -> name -> { runs, hours } */
+  const put = (day, name, runsN, secs) => {
+    const d = (fns[day] = fns[day] || {});
+    const f = (d[name] = d[name] || { runs: 0, hours: 0 });
+    f.runs += Math.round(runsN); f.hours += secs / 3600;
+  };
+  const days = (o) => Object.values(o).flatMap((x) => Object.keys(x));
+  const run2 = new Set([...Object.keys(runs), ...Object.keys(paid)]);
+  for (const n of run2) for (const day of new Set([...Object.keys(runs[n] || {}), ...Object.keys(paid[n] || {})])) put(day, n, (runs[n] || {})[day] || 0, (paid[n] || {})[day] || 0);
+  /* A 2nd-generation function reports under both counters (Cloud Run name in
+     lower case): count it once, from Cloud Run's billed time (as the email). */
+  const lower = new Set([...run2].map((n) => n.toLowerCase()));
+  for (const n of new Set([...Object.keys(runs1), ...Object.keys(time1)])) {
+    if (lower.has(n.toLowerCase())) continue;
+    for (const day of new Set([...Object.keys(runs1[n] || {}), ...Object.keys(time1[n] || {})])) put(day, n, (runs1[n] || {})[day] || 0, (time1[n] || {})[day] || 0);
+  }
+  const db = {};
+  for (const [k, src] of [["reads", reads], ["writes", writes], ["deletes", deletes]]) {
+    for (const day of days(src)) {
+      const d = (db[day] = db[day] || { reads: 0, writes: 0, deletes: 0 });
+      for (const n of Object.keys(src)) d[k] += Math.round((src[n] || {})[day] || 0);
+    }
+  }
+  return { fns, db };
+}
+
+const round2 = (x) => Math.round(x * 100) / 100;
+const fnList = (o) => Object.entries(o || {})
+  .map(([name, f]) => ({ name, runs: f.runs, hours: round2(f.hours) }))
+  .filter((f) => f.runs > 0 || f.hours >= 0.005)
+  .sort((a, b) => (b.hours - a.hours) || (b.runs - a.runs) || a.name.localeCompare(b.name));
+const hoursOf = (o) => round2(Object.values(o || {}).reduce((a, f) => a + f.hours, 0));
+const zeroDb = () => ({ reads: 0, writes: 0, deletes: 0 });
+
+export async function cloud(token, project, { now = Date.now(), fetchFn = (...a) => fetch(...a) } = {}) {
+  const p = periods(now);
+  /* Today so far as one bucket; the month before today day by day. */
+  const [today, month] = await Promise.all([
+    usageWindow(fetchFn, token, project, p.todayStart, now, false),
+    usageWindow(fetchFn, token, project, p.monthStart, p.todayStart, true),
+  ]);
+  const todayFns = today.fns.now || {};
+  const todayDb = today.db.now || zeroDb();
+  const yFns = month.fns[p.yesterday] || {};
+  const yDb = month.db[p.yesterday] || zeroDb();
+  const monthFns = {};
+  for (const d of [...Object.values(month.fns), todayFns]) for (const [n, f] of Object.entries(d)) {
+    const m = (monthFns[n] = monthFns[n] || { runs: 0, hours: 0 });
+    m.runs += f.runs; m.hours += f.hours;
+  }
+  const days = Object.keys(month.fns).concat(Object.keys(month.db)).filter((d) => d >= p.month && d < p.today);
+  const perDay = [...new Set(days)].sort().map((d) => ({ day: d, hours: hoursOf(month.fns[d]) }));
+  perDay.push({ day: p.today, hours: hoursOf(todayFns), soFar: true });
+  const warnings = [];
+  for (const [label, fns, db] of [["today so far", todayFns, todayDb], ["yesterday", yFns, yDb]]) {
+    const h = hoursOf(fns);
+    if (h > FN_HOURS_WARN) warnings.push(`Functions used ${h.toFixed(2)} paid hours ${label} (most: ${fnList(fns)[0].name})`);
+    for (const [k, lim] of Object.entries(FREE)) if (db[k] > 0.8 * lim) warnings.push(`Database ${k} ${db[k].toLocaleString("en-CA")} ${label} (free: ${lim.toLocaleString("en-CA")} a day)`);
+  }
+  return {
+    project,
+    asOf: new Date(now).toISOString(),
+    today: { day: p.today, hours: hoursOf(todayFns), functions: fnList(todayFns), db: todayDb },
+    yesterday: { day: p.yesterday, hours: hoursOf(yFns), functions: fnList(yFns), db: yDb },
+    month: { from: p.month, hours: hoursOf(monthFns), functions: fnList(monthFns) },
+    perDay,
+    free: { hoursMonth: FREE_HOURS, db: FREE },
+    warnings,
+  };
+}

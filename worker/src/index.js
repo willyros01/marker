@@ -2,6 +2,7 @@
  *
  *   GET  /health             -> { ok, version }
  *   GET  /udid ...           -> device ID page for Willy's Ad Hoc console app (udid.js), nothing stored
+ *   POST /console/...        -> figures for Willy's console app (console.js): app owner only, read only
  *   GET  /search?q=...       -> { courses: [...] }       any sign-in, counted
  *   GET  /course?id=...      -> { course: {...} }        any sign-in, counted, saved to the library
  *   GET  /withdrawn          -> { courses: [...] }       withdrawn courses: names, tee figures, ids;
@@ -38,7 +39,7 @@
  * Vars:    PROJECT, ORIGINS (comma-separated), VERSION.
  */
 import { client } from "./firestore.js";
-import { accessToken } from "./google.js";
+import { accessToken, USAGE_SCOPE } from "./google.js";
 import { verifyIdToken } from "./verify.js";
 import { sendLink, LinkRefused } from "./sendlink.js";
 import { processSubmission, sweep } from "./post.js";
@@ -52,6 +53,7 @@ import * as follow from "./follow.js";
 import * as game from "./game.js";
 import * as usage from "./usage.js";
 import { udidRoute } from "./udid.js";
+import * as consoleFigures from "./console.js";
 
 /* Must match the daily line in wrangler.toml. 07:00 UTC = 3 am Toronto (summer), 2 am (winter). */
 const DAILY = "0 7 * * *";
@@ -143,6 +145,32 @@ export default {
       try { who = await caller(req, env); }
       catch { return reply({ error: "SIGN_IN" }, 401, h); }
       const fs = fsFor(env);
+
+      /* Willy's own console app (console.js, 3 Dec 2026): the app owner only, read only. */
+      if (url.pathname.startsWith("/console/") && req.method === "POST") {
+        try { await consoleFigures.requireOwner(fs, who); }
+        catch (e) { if (e instanceof consoleFigures.NotOwner) return reply({ error: "OWNER_ONLY" }, 403, h); throw e; }
+        const body = await req.json().catch(() => ({}));
+        if (url.pathname === "/console/people") return reply(await consoleFigures.people(fs), 200, h);
+        if (url.pathname === "/console/downloads") return reply(await consoleFigures.downloads(), 200, h);
+        if (url.pathname === "/console/marker") return reply(await consoleFigures.marker(fs), 200, h);
+        if (url.pathname === "/console/projects" || url.pathname === "/console/cloud") {
+          let token;
+          try { token = await accessToken(env.SA_KEY, undefined, USAGE_SCOPE); }
+          catch { return reply({ error: "NO_USAGE_ACCESS" }, 200, h); }
+          try {
+            if (url.pathname === "/console/projects") return reply({ projects: await consoleFigures.projects(token) }, 200, h);
+            const project = String(body.project || "");
+            if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project)) return reply({ error: "BAD_PROJECT" }, 400, h);
+            return reply(await consoleFigures.cloud(token, project), 200, h);
+          } catch (e) {
+            /* 403: the setup script has not given the helper usage access to this project yet. */
+            if (e && e.status === 403) return reply({ error: "NO_USAGE_ACCESS" }, 200, h);
+            throw e;
+          }
+        }
+        return reply({ error: "NOT_FOUND" }, 404, h);
+      }
 
       if (url.pathname === "/search" && req.method === "GET") {
         try { return reply({ courses: await search.search(fs, who, url.searchParams.get("q"), await search.golfKey(fs, env)) }, 200, h); }
