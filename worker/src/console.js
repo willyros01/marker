@@ -351,3 +351,54 @@ export async function appStore(fs) {
     totals: { latest: all[29].downloads, days7: apps.reduce((t, a) => t + a.days7, 0), days30: apps.reduce((t, a) => t + a.days30, 0), year: apps.reduce((t, a) => t + a.year, 0) },
     daily: all, apps };
 }
+
+/* ---------- Cloudflare: the helpers' own statistics (4 Dec 2026) ----------
+   Read with Cloudflare's statistics service, using the deploy key the helper is given
+   (Willy chose the existing key). Cloudflare's day runs on UTC: it resets at 7 pm Toronto
+   (8 pm in summer), as do the free limits. */
+export const CF_LIMITS = { requests: 100000, neurons: 10000 };
+const HELPER_NAMES = { marker: "The Marker", "wire-doorway": "Wire", "ate-github-login": "ATE sign-in" };
+export const helperName = (s) => HELPER_NAMES[s] || s;
+
+export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fetch(...a) } = {}) {
+  if (!env.CF_STATS_TOKEN || !env.CF_ACCOUNT) { const e = new Error("no Cloudflare key"); e.code = "NO_CF_ACCESS"; throw e; }
+  const today = new Date(now).toISOString().slice(0, 10);
+  const monthStart = today.slice(0, 8) + "01";
+  const query = `query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){
+    w: workersInvocationsAdaptive(limit:2000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50}dimensions{scriptName date}}
+    ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}`;
+  const res = await fetchFn("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
+    headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables: { a: env.CF_ACCOUNT, d: monthStart } }) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.errors) { const e = new Error(`Cloudflare answered ${res.status}`); e.code = "CF_REFUSED"; throw e; }
+  const acc = (((body.data || {}).viewer || {}).accounts || [])[0] || {};
+  const days = {};
+  const day = (d) => (days[d] = days[d] || { day: d, requests: 0, errors: 0, neurons: 0, scans: 0 });
+  const helpers = {};
+  for (const r of acc.w || []) {
+    const d = day(r.dimensions.date);
+    d.requests += r.sum.requests; d.errors += r.sum.errors;
+    if (r.dimensions.date === today) {
+      const h = (helpers[r.dimensions.scriptName] = helpers[r.dimensions.scriptName] || { name: helperName(r.dimensions.scriptName), requests: 0, errors: 0, cpuMs: 0 });
+      h.requests += r.sum.requests; h.errors += r.sum.errors;
+      h.cpuMs = Math.round(((r.quantiles || {}).cpuTimeP50 || 0) / 100) / 10;   /* microseconds -> ms, 1 decimal */
+    }
+  }
+  for (const r of acc.ai || []) {
+    const d = day(r.dimensions.date);
+    d.neurons += Math.round(r.sum.totalNeurons || 0); d.scans += r.count || 0;
+  }
+  const t = days[today] || { requests: 0, errors: 0, neurons: 0, scans: 0 };
+  const list = Object.values(days).sort((x, y) => (x.day < y.day ? 1 : -1));
+  const total = (k) => list.reduce((s, d) => s + d[k], 0);
+  return {
+    day: today,
+    resetsAt: new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString(),
+    today: { requests: t.requests, errors: t.errors, neurons: t.neurons, scans: t.scans },
+    limits: CF_LIMITS,
+    helpers: Object.values(helpers).sort((x, y) => y.requests - x.requests),
+    days: list,
+    month: { requests: total("requests"), errors: total("errors"), neurons: total("neurons"), scans: total("scans") },
+  };
+}

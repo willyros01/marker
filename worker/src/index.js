@@ -156,6 +156,10 @@ export default {
         if (url.pathname === "/console/downloads") return reply(await consoleFigures.downloads(), 200, h);
         if (url.pathname === "/console/marker") return reply(await consoleFigures.marker(fs), 200, h);
         if (url.pathname === "/console/appstore") return reply(await consoleFigures.appStore(fs), 200, h);
+        if (url.pathname === "/console/cloudflare") {
+          try { return reply(await consoleFigures.cloudflare(env), 200, h); }
+          catch (e) { if (e && e.code) return reply({ error: e.code === "NO_CF_ACCESS" ? "Cloudflare statistics are not set up yet" : "Cloudflare did not answer; pull down to try again" }, 200, h); throw e; }
+        }
         if (url.pathname === "/console/projects" || url.pathname === "/console/cloud") {
           let token;
           try { token = await accessToken(env.SA_KEY, undefined, USAGE_SCOPE); }

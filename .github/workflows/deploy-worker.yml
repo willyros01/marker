@@ -95,6 +95,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CF_STATS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ steps.cf.outputs.account }}
         run: |
           set -euo pipefail
           umask 077
@@ -114,7 +116,8 @@ jobs:
           # with the same Apple key the iPhone builds use (never shown, never logged).
           jq -n --arg sa "$sa_json" --arg golf "$golf" \
             --arg aid "${ASC_KEY_ID:-}" --arg ais "${ASC_ISSUER_ID:-}" --arg ap8 "${ASC_KEY_P8:-}" \
-            '{SA_KEY: $sa, GOLF_KEY: $golf, ASC_KEY_ID: $aid, ASC_ISSUER_ID: $ais, ASC_KEY_P8: $ap8}' > "$RUNNER_TEMP/secrets.json"
+            --arg cft "${CF_STATS_TOKEN:-}" --arg cfa "${CF_ACCOUNT:-}" \
+            '{SA_KEY: $sa, GOLF_KEY: $golf, ASC_KEY_ID: $aid, ASC_ISSUER_ID: $ais, ASC_KEY_P8: $ap8, CF_STATS_TOKEN: $cft, CF_ACCOUNT: $cfa}' > "$RUNNER_TEMP/secrets.json"
 
       - name: Deploy
         if: steps.auth.outcome == 'success'

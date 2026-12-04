@@ -188,3 +188,55 @@ test("App Store: per app the last 30 days, 7/30/365-day totals and countries; ap
   assert.deepEqual(r.apps.map((a) => a.name), ["Fairpot", "The Marker", "SpendRecorder"]);
   assert.equal(r.apps[2].year, 0);
 });
+
+/* ---------- Cloudflare statistics (4 Dec 2026) ---------- */
+const CF_ENV = { CF_STATS_TOKEN: "cf-secret-token-123", CF_ACCOUNT: "acc1" };
+function cfApi({ fail = false } = {}) {
+  const asked = [];
+  const fetchFn = async (url, init) => {
+    asked.push(JSON.parse(init.body));
+    if (fail) return new Response(JSON.stringify({ errors: [{ message: "denied" }] }), { status: 403 });
+    return new Response(JSON.stringify({ data: { viewer: { accounts: [{
+      w: [
+        { dimensions: { scriptName: "marker", date: "2026-12-04" }, sum: { requests: 1940, errors: 1 }, quantiles: { cpuTimeP50: 4675 } },
+        { dimensions: { scriptName: "wire-doorway", date: "2026-12-04" }, sum: { requests: 300, errors: 0 }, quantiles: { cpuTimeP50: 1112 } },
+        { dimensions: { scriptName: "marker", date: "2026-12-03" }, sum: { requests: 2200, errors: 0 }, quantiles: { cpuTimeP50: 5000 } },
+      ],
+      ai: [{ count: 3, sum: { totalNeurons: 1761.4 }, dimensions: { date: "2026-12-04" } }, { count: 8, sum: { totalNeurons: 4699.1 }, dimensions: { date: "2026-12-01" } }],
+    }] } } }), { status: 200 });
+  };
+  return { fetchFn, asked };
+}
+
+test("Cloudflare: today per helper, the month day by day, Cloudflare's own (UTC) day", async () => {
+  const g = cfApi();
+  const r = await c.cloudflare(CF_ENV, { now: Date.parse("2026-12-04T13:00:00Z"), fetchFn: g.fetchFn });
+  assert.equal(g.asked[0].variables.d, "2026-12-01");
+  assert.equal(g.asked[0].variables.a, "acc1");
+  assert.deepEqual(r.today, { requests: 2240, errors: 1, neurons: 1761, scans: 3 });
+  assert.deepEqual(r.helpers, [{ name: "The Marker", requests: 1940, errors: 1, cpuMs: 4.7 }, { name: "Wire", requests: 300, errors: 0, cpuMs: 1.1 }]);
+  assert.deepEqual(r.days.map((d) => d.day), ["2026-12-04", "2026-12-03", "2026-12-01"]);
+  assert.deepEqual(r.month, { requests: 4440, errors: 1, neurons: 6460, scans: 11 });
+  assert.equal(r.resetsAt, "2026-12-05T00:00:00.000Z");
+  assert.deepEqual(r.limits, { requests: 100000, neurons: 10000 });
+});
+
+test("Cloudflare: no key, or a refusal, is a plain error; the key never appears in any answer", async () => {
+  await assert.rejects(c.cloudflare({}), (e) => e.code === "NO_CF_ACCESS");
+  await assert.rejects(c.cloudflare(CF_ENV, { fetchFn: cfApi({ fail: true }).fetchFn }), (e) => e.code === "CF_REFUSED" && !String(e.message).includes("cf-secret"));
+  const r = await c.cloudflare(CF_ENV, { now: Date.parse("2026-12-04T13:00:00Z"), fetchFn: cfApi().fetchFn });
+  assert.ok(!JSON.stringify(r).includes("cf-secret-token-123"));
+});
+
+test("No key is ever written to the helper's log or put in an answer", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../../worker/src/", import.meta.url);
+  const secrets = ["SA_KEY", "GOLF_KEY", "ASC_KEY_P8", "ASC_KEY_ID", "ASC_ISSUER_ID", "CF_STATS_TOKEN"];
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".js"))) {
+    for (const [i, line] of readFileSync(new URL(f, dir), "utf8").split("\n").entries()) {
+      if (/console\.(log|error|warn)|reply\(/.test(line)) {
+        for (const k of secrets) assert.ok(!line.includes(`env.${k}`), `${f}:${i + 1} must not log or answer with ${k}`);
+      }
+    }
+  }
+});
