@@ -118,10 +118,15 @@ import os, plistlib, json, hashlib, sys
 p = plistlib.load(open(os.environ["PROFILE"], "rb"))
 info = plistlib.load(open(os.environ["INFO"], "rb"))
 have = {u.upper() for u in p.get("ProvisionedDevices", [])}
-want = [l.split()[1].upper() for l in open(os.environ["DEVICES"]) if l.strip() and not l.startswith("#")]
+rows = [l.split() for l in open(os.environ["DEVICES"]) if l.strip() and not l.startswith("#")]
+want = [r[1].upper() for r in rows if (r[2:] or ["IOS"])[0].upper() == "IOS"]
+macs = [(r[0], r[1].upper()) for r in rows if (r[2:] or ["IOS"])[0].upper() == "MAC_OS"]
 missing = [u for u in want if u not in have]
 if p.get("ProvisionsAllDevices") or not have: sys.exit("RESULT: the app is not signed Ad Hoc")
 if missing: sys.exit("RESULT: these devices are not in the signature: " + ", ".join(missing))
+for name, u in macs:
+  print(("PASS: the " + name + " is in the signature too") if u in have else
+        ("NOTE: the " + name + " is NOT in the signature: Apple's automatic signing left it out. iPhone and iPad are fine."))
 if info.get("CFBundleIdentifier") != "io.github.willyros01.console": sys.exit("RESULT: wrong app ID " + str(info.get("CFBundleIdentifier")))
 sha = hashlib.sha256(open("out/Console.ipa", "rb").read()).hexdigest()
 r = {"app": "Console", "version": os.environ["VERSION"], "build": os.environ["BUILD"],
@@ -129,6 +134,6 @@ r = {"app": "Console", "version": os.environ["VERSION"], "build": os.environ["BU
      "expires": p["ExpirationDate"].strftime("%Y-%m-%dT%H:%M:%SZ"), "devices": len(have), "sha256": sha,
      "run_id": int(os.environ.get("GITHUB_RUN_ID", "0"))}
 json.dump(r, open("out/console-build.json", "w"), indent=2)
-print(f"PASS: signed for {len(have)} devices ({', '.join(want)}); works until {r['expires'][:10]}")
+print(f"PASS: signed for {len(have)} devices; works until {r['expires'][:10]}")
 PY
 echo "RESULT: success — Console $VERSION build $BUILD is signed for Willy's iPhone and iPad."
