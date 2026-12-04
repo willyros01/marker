@@ -4,3 +4,4 @@ Change this file (on the console-build branch) to build the console app again.
 2026-12-03: Console 1.1.0 (new look, App Store screen, Mac)
 2026-12-03: tests wait for the keyboard before typing (focus flake fixed)
 2026-12-03: 1.1.1 pull-down refresh fix
+2026-12-03: 1.1.2 size button, colours, no repeats (with the 1.1.1 pull-down fix)
