@@ -215,6 +215,10 @@ async function metric(fetchFn, token, project, type, resource, groupBy, start, e
       const labels = { ...((s.resource || {}).labels || {}), ...((s.metric || {}).labels || {}) };
       const name = labels.service_name || labels.function_name || "database";
       for (const pt of s.points || []) {
+        /* Google can also send the period just before the one asked for (its end on our
+           start): that is yesterday or last month, never ours (3 Dec 2026: Nov 30 was
+           counted in December, and "Today so far" sometimes held yesterday's hours too). */
+        if (!(Date.parse((pt.interval || {}).endTime) > start + 1000)) continue;
         const v = pt.value || {};
         const x = v.distributionValue
           ? Number(v.distributionValue.count || 0) * Number(v.distributionValue.mean || 0) / 1e9

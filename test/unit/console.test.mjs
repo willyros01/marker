@@ -130,6 +130,24 @@ test("Cloud: today so far, yesterday, the month and each day, counted as the ema
   assert.match(r.warnings[0], /2\.00 paid hours today so far \(most: helpalertsweepv1\)/);
 });
 
+test("Cloud: a period Google sends from before our start is left out (Nov 30 in December, yesterday in today)", async () => {
+  const g = google();
+  const extra = async (url, init) => {
+    const res = await g.fetchFn(url, init);
+    if (!url.startsWith("https://monitoring")) return res;
+    const d = await res.json();
+    const daily = new URL(url).searchParams.get("aggregation.alignmentPeriod") === "86400s";
+    /* the bucket ending exactly at our start: Nov 30 for the month, yesterday's slice for today */
+    const before = daily ? "2026-12-01T05:00:00Z" : "2026-12-03T05:00:00Z";
+    for (const s of d.timeSeries || []) s.points = [...s.points, { interval: { endTime: before }, value: s.points[0].value }];
+    return new Response(JSON.stringify(d), { status: 200 });
+  };
+  const r = await c.cloud("tok", "fidunio-fef13", { now: NOW, fetchFn: extra });
+  assert.equal(r.today.hours, 2);
+  assert.equal(r.month.hours, 6);
+  assert.deepEqual(r.perDay.map((d) => d.day), ["2026-12-01", "2026-12-02", "2026-12-03"]);
+});
+
 test("Cloud on the 1st of the month: only today, no empty month query", async () => {
   const g = google();
   const r = await c.cloud("tok", "fidunio-fef13", { now: Date.parse("2026-12-01T15:00:00Z"), fetchFn: g.fetchFn });
