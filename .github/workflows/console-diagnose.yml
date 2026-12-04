@@ -25,7 +25,7 @@ jobs:
         env:
           T: ${{ steps.auth.outputs.access_token }}
         run: |
-          B=https://firestore.googleapis.com/v1/projects/scorecard-f41b8/databases/(default)/documents
+          B="https://firestore.googleapis.com/v1/projects/scorecard-f41b8/databases/(default)/documents"
           echo "--- App Store record (consoleData/appStore)"
           curl -fsS -H "Authorization: Bearer $T" "$B/consoleData/appStore" \
             | jq -r '.updateTime as $u | .fields.json.stringValue | fromjson | {savedAt: $u, latestDay, lastTryAt, lastError, lastNotReady, days: (.days|keys|sort|.[-5:])}'
