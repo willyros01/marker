@@ -78,7 +78,7 @@ jobs:
   build:
     needs: check
     if: needs.check.outputs.build == 'yes'
-    runs-on: xcode-27   # Apple: Xcode 27.0 SDK for every new build (Willy, 29 Nov 2026)
+    runs-on: macos-26   # GitHub's ordinary Mac (Willy, 4 Dec 2026: no Xcode 27 Mac was handed out for this Ad Hoc app; App Store builds stay on Xcode 27)
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
