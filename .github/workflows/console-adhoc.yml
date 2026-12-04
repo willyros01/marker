@@ -19,8 +19,8 @@ on:
       mac:
         description: "Which GitHub Mac: macos-26 (ordinary) or xcode-27 (Xcode 27)"
         type: choice
-        options: [macos-26, xcode-27]
-        default: macos-26
+        options: [xcode-27, macos-26]
+        default: xcode-27
   # Daily check whether the Ad Hoc signature is near its end (the check job below).
   # Willy, 3 Dec 2026: rebuild by itself after each yearly Apple membership renewal.
   schedule:
@@ -30,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: console-adhoc-${{ inputs.mac || 'macos-26' }}
+  group: console-adhoc
   cancel-in-progress: false
 
 jobs:
@@ -81,11 +81,45 @@ jobs:
           JS
           node /tmp/renew.mjs
 
-  build:
+  # Willy, 4 Dec 2026: laid out like SpendRecorder's workflow — the iPhone and the iPad
+  # simulator tests run at the same time, marked (iPhone) and (iPad); the build waits for both.
+  tests:
     needs: check
     if: needs.check.outputs.build == 'yes'
-    runs-on: ${{ inputs.mac || 'macos-26' }}   # ordinary Mac unless chosen by hand (Willy, 4 Dec 2026); App Store builds stay on Xcode 27
-    timeout-minutes: 75
+    strategy:
+      fail-fast: true
+      matrix:
+        device: [iPhone, iPad]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: willyros01/console
+          path: console-src
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: All simulator tests on the ${{ matrix.device }}
+        env:
+          MODE: test
+          DEVICE: ${{ matrix.device }}
+        run: bash build/console/adhoc.sh
+      - name: Keep the test log (only when something failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-test-log-${{ matrix.device }}
+          path: out/test-*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  build:
+    needs: [check, tests]
+    if: needs.check.outputs.build == 'yes'
+    runs-on: ${{ inputs.mac || 'xcode-27' }}   # Xcode 27 Mac; the ordinary Mac only when chosen by hand (Willy, 4 Dec 2026)
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -98,22 +132,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Test in the simulators, then build for Willy's devices
+      - name: Build and sign for Willy's devices (both simulator tests passed)
         env:
+          MODE: build
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           RUN_NUMBER: ${{ github.run_number }}
         run: bash build/console/adhoc.sh
-      - name: Keep the test logs (only when something failed)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: console-test-logs
-          path: out/test-*.log
-          retention-days: 7
-          if-no-files-found: ignore
       - name: Keep the signed app for the Cuberoot site
         id: upload
         uses: actions/upload-artifact@v4

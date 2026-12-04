@@ -4,12 +4,19 @@
 # .github/workflows/console-adhoc.yml on a GitHub Mac with Xcode 27.
 # The app's code is in willyros01/console, checked out at ./console-src.
 # Stops at the first failure.
+# Two kinds of run (Willy, 4 Dec 2026, laid out like SpendRecorder's workflow):
+#   MODE=test DEVICE=iPhone|iPad  -> all simulator tests on that one simulator
+#                                    (the iPhone and iPad copies run at the same time)
+#   MODE=build                    -> once both have passed: register devices, sign, publish
 set -Eeuo pipefail
+MODE="${MODE:-build}"
 SRC="$PWD/console-src"
 TMP="${RUNNER_TEMP:-/tmp}"
-for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
-  [ -n "${!v:-}" ] || { echo "RESULT: not started — the Apple secret $v is not set."; exit 1; }
-done
+if [ "$MODE" = build ]; then
+  for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+    [ -n "${!v:-}" ] || { echo "RESULT: not started — the Apple secret $v is not set."; exit 1; }
+  done
+fi
 VERSION="$(tr -d '[:space:]' < "$SRC/VERSION")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "RESULT: console VERSION is not X.Y.Z"; exit 1; }
 BUILD="${RUN_NUMBER:-1}"
@@ -49,101 +56,81 @@ if p and out:
 }
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "### Console app — simulator tests" >> "$GITHUB_STEP_SUMMARY"
 
-# Build the app and its tests once, for every simulator (4 Dec 2026: the iPad no longer rebuilds it).
-echo "--- 2. Build the app for the simulator tests"
-xcodebuild build-for-testing -project "$SRC/Console.xcodeproj" -scheme Console -destination "generic/platform=iOS Simulator" \
-  -derivedDataPath "$TMP/dd" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
-  > "$TMP/build-for-testing.log" 2>&1 || { tail -n 60 "$TMP/build-for-testing.log"; echo "RESULT: the app did not build for the simulator tests"; exit 1; }
 
-# One run of all tests on one simulator. Apple's test program sometimes freezes (4 Dec 2026, iPad:
-# stuck 30 minutes before the first test, then crashed). If its log does not move for 10 minutes,
-# or it crashes before the first test, this answers "stuck" (2), not failed (1); the simulator is
-# then reset and all its tests run once more (a full run).
-run_tests() {   # $1 = kind, $2 = simulator id, $3 = log
-  xcodebuild test-without-building -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$2" \
-    -derivedDataPath "$TMP/dd-$1" -resultBundlePath "$TMP/tests-$1-$(date +%s).xcresult" \
-    > "$3" 2>&1 &
-  # Every 10 seconds: has the test log moved? A running test writes to it all the time, so
-  # 10 minutes with no movement (before or during the tests) means it is frozen (Willy, 4 Dec 2026).
-  local pid=$! still=0 size=0 now=0
-  while kill -0 "$pid" 2>/dev/null; do
-    sleep 10
-    now=$(wc -c < "$3" 2>/dev/null || echo 0)
-    if [ "$now" = "$size" ]; then still=$((still + 10)); else still=0; size=$now; fi
-    if [ "$still" -ge 600 ]; then
-      kill "$pid" 2>/dev/null || true; sleep 5; kill -9 "$pid" 2>/dev/null || true
-      echo "  The $1 simulator's tests froze: no movement for 10 minutes."
-      return 2
-    fi
-  done
-  if wait "$pid"; then return 0; fi
-  if grep -q "Test Case '-\[" "$3"; then return 1; fi
-  echo "  The $1 simulator's test program stopped before the first test:"; grep -E "encountered an error|crashed" "$3" | tail -n 3 || true
-  return 2
-}
+if [ "$MODE" = test ]; then
+  kind="${DEVICE:?DEVICE must be iPhone or iPad}"
+  # Build the app and its tests once, for every simulator (4 Dec 2026: the iPad no longer rebuilds it).
+  echo "--- 2. Build the app for the simulator tests"
+  xcodebuild build-for-testing -project "$SRC/Console.xcodeproj" -scheme Console -destination "generic/platform=iOS Simulator" \
+    -derivedDataPath "$TMP/dd" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
+    > "$TMP/build-for-testing.log" 2>&1 || { tail -n 60 "$TMP/build-for-testing.log"; echo "RESULT: the app did not build for the simulator tests"; exit 1; }
 
-start_sim() {   # $1 = simulator id; fully up before the tests start (a cold iPad can be slow)
-  xcrun simctl boot "$1" 2>/dev/null || true
-  xcrun simctl bootstatus "$1" -b > /dev/null 2>&1
-}
+  # One run of all tests on one simulator. Apple's test program sometimes freezes (4 Dec 2026, iPad:
+  # stuck 30 minutes before the first test, then crashed). If its log does not move for 10 minutes,
+  # or it crashes before the first test, this answers "stuck" (2), not failed (1); the simulator is
+  # then reset and all its tests run once more (a full run).
 
-# The iPhone and the iPad simulators run their tests at the same time, on this one Mac
-# (Willy, 4 Dec 2026). Each has its own copy of the built app and its own log.
-one_device() {   # $1 = kind; answers 0 passed, 1 failed (its result in $TMP/rc-$1)
-  local kind=$1 SIM LOG rc=0
+  run_tests() {   # $1 = kind, $2 = simulator id, $3 = log
+    xcodebuild test-without-building -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$2" \
+      -derivedDataPath "$TMP/dd-$1" -resultBundlePath "$TMP/tests-$1-$(date +%s).xcresult" \
+      > "$3" 2>&1 &
+    # Every 10 seconds: has the test log moved? A running test writes to it all the time, so
+    # 10 minutes with no movement (before or during the tests) means it is frozen (Willy, 4 Dec 2026).
+    local pid=$! still=0 size=0 now=0
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 10
+      now=$(wc -c < "$3" 2>/dev/null || echo 0)
+      if [ "$now" = "$size" ]; then still=$((still + 10)); else still=0; size=$now; fi
+      if [ "$still" -ge 600 ]; then
+        kill "$pid" 2>/dev/null || true; sleep 5; kill -9 "$pid" 2>/dev/null || true
+        echo "  The $1 simulator's tests froze: no movement for 10 minutes."
+        return 2
+      fi
+    done
+    if wait "$pid"; then return 0; fi
+    if grep -q "Test Case '-\[" "$3"; then return 1; fi
+    echo "  The $1 simulator's test program stopped before the first test:"; grep -E "encountered an error|crashed" "$3" | tail -n 3 || true
+    return 2
+  }
+
+  start_sim() {   # $1 = simulator id; fully up before the tests start (a cold iPad can be slow)
+    xcrun simctl boot "$1" 2>/dev/null || true
+    xcrun simctl bootstatus "$1" -b > /dev/null 2>&1
+  }
+
+
   SIM="$(pick "$kind")"
-  [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; echo 1 > "$TMP/rc-$kind"; return 1; }
-  echo "--- 2. Simulator tests on an $kind ($(xcrun simctl list devices | grep "$SIM" | sed 's/^ *//' | cut -d'(' -f1))"
-  start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start"; echo 1 > "$TMP/rc-$kind"; return 1; }
+  [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; exit 1; }
+  echo "--- 3. Simulator tests on an $kind ($(xcrun simctl list devices | grep "$SIM" | sed 's/^ *//' | cut -d'(' -f1))"
+  # The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+  cp -R "$TMP/dd" "$TMP/dd-$kind"
+  start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start"; exit 1; }
   LOG="$TMP/test-$kind.log"
-  run_tests "$kind" "$SIM" "$LOG" || rc=$?
+  rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
   if [ "$rc" = 2 ]; then
-    # Frozen: reset this simulator and run all its tests once more (a full run).
+    # Frozen (10 minutes without movement): reset this simulator and run all its tests once more.
     echo "  Resetting the $kind simulator and running all its tests again."
     xcrun simctl shutdown "$SIM" 2>/dev/null || true
     xcrun simctl erase "$SIM" 2>/dev/null || true
-    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start after the reset"; echo 1 > "$TMP/rc-$kind"; return 1; }
+    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start after the reset"; exit 1; }
     rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
   fi
-  echo "$rc" > "$TMP/rc-$kind"
-  [ "$rc" = 0 ]
-}
+  words "$kind" < "$LOG"
+  if [ "$rc" != 0 ]; then
+    grep -E "error:|XCTAssert|: error" "$LOG" | tail -n 30 || true
+    echo "--- last lines of the $kind test log:"; tail -n 40 "$LOG" || true
+    mkdir -p out && cp "$LOG" "out/test-$kind.log" || true
+    echo "RESULT: the $kind simulator tests FAILED — nothing will be built"; exit 1
+  fi
+  echo "RESULT: PASS — all $kind simulator tests"
+  exit 0
+fi
 
-# The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
-defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
-cp -R "$TMP/dd" "$TMP/dd-iPhone"; cp -R "$TMP/dd" "$TMP/dd-iPad"
-rm -f "$TMP/rc-iPhone" "$TMP/rc-iPad"
-one_device iPhone > "$TMP/run-iPhone.txt" 2>&1 & P1=$!
-one_device iPad > "$TMP/run-iPad.txt" 2>&1 & P2=$!
-# Stop at the first failure: if one simulator fails, the other is stopped too.
-while kill -0 "$P1" 2>/dev/null || kill -0 "$P2" 2>/dev/null; do
-  sleep 10
-  for k in iPhone iPad; do
-    if [ -f "$TMP/rc-$k" ] && [ "$(cat "$TMP/rc-$k")" != 0 ]; then
-      kill "$P1" "$P2" 2>/dev/null || true; pkill -f "test-without-building" 2>/dev/null || true; break 2
-    fi
-  done
-done
-wait "$P1" 2>/dev/null || true; wait "$P2" 2>/dev/null || true
-
-failed=""
-for kind in iPhone iPad; do
-  cat "$TMP/run-$kind.txt" 2>/dev/null || true
-  LOG="$TMP/test-$kind.log"
-  [ -f "$LOG" ] && words "$kind" < "$LOG"
-  if [ "$(cat "$TMP/rc-$kind" 2>/dev/null || echo stopped)" = 0 ]; then echo "PASS: all $kind simulator tests"; continue; fi
-  if [ ! -f "$TMP/rc-$kind" ]; then echo "  The $kind tests were stopped because the other simulator failed."; continue; fi
-  failed="$failed $kind"
-  grep -E "error:|XCTAssert|: error" "$LOG" 2>/dev/null | tail -n 30 || true
-  echo "--- last lines of the $kind test log:"; tail -n 40 "$LOG" 2>/dev/null || true
-  mkdir -p out && cp "$LOG" "out/test-$kind.log" 2>/dev/null || true
-done
-[ -z "$failed" ] || { echo "RESULT: the$failed simulator tests FAILED — nothing was built"; exit 1; }
-
-echo "--- 3. Make sure Willy's iPhone and iPad are registered with Apple"
+echo "--- 2. Make sure Willy's iPhone and iPad are registered with Apple"
 node build/console/devices.mjs "$SRC/devices.txt"
 
-echo "--- 4. Archive"
+echo "--- 3. Archive"
 mkdir -p "$TMP/keys"
 KEY="$TMP/keys/AuthKey_${ASC_KEY_ID}.p8"
 printf '%s\n' "$ASC_KEY_P8" > "$KEY"
@@ -156,7 +143,7 @@ xcodebuild archive -project "$SRC/Console.xcodeproj" -scheme Console -configurat
   > "$TMP/archive.log" 2>&1 || { tail -n 60 "$TMP/archive.log"; echo "RESULT: failed at archive"; exit 1; }
 echo "PASS: archived"
 
-echo "--- 5. Sign for Willy's devices (Ad Hoc)"
+echo "--- 4. Sign for Willy's devices (Ad Hoc)"
 cat > "$TMP/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -176,7 +163,7 @@ xcodebuild -exportArchive -archivePath "$TMP/Console.xcarchive" -exportOptionsPl
 IPA="$(ls "$TMP"/export/*.ipa | head -1)"
 [ -f "$IPA" ] || { echo "RESULT: no .ipa came out"; exit 1; }
 
-echo "--- 6. Check the signed app"
+echo "--- 5. Check the signed app"
 rm -rf "$TMP/check" && mkdir -p "$TMP/check" && (cd "$TMP/check" && unzip -q "$IPA")
 APP="$(ls -d "$TMP"/check/Payload/*.app | head -1)"
 security cms -D -i "$APP/embedded.mobileprovision" > "$TMP/profile.plist"
