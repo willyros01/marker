@@ -118,7 +118,9 @@ async function main() {
     if (r.status === 404) {
       /* Apple: no sales that day, or the day is not ready yet (only yesterday can be "not ready"). */
       const why = await r.text();
-      if (/not available yet|not yet available/i.test(why)) { console.log(`${day}: not ready yet at Apple`); continue; }
+      const said = why.replace(/\s+/g, " ").slice(0, 400);
+      if (/not available yet|not yet available/i.test(why)) { console.log(`${day}: not ready yet at Apple. Apple said: ${said}`); continue; }
+      console.log(`${day}: no downloads that day. Apple said: ${said}`);
       state.days[day] = {}; none++; continue;
     }
     if (!r.ok) {
