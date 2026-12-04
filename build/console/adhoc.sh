@@ -61,9 +61,11 @@ if [ "$MODE" = test ]; then
   kind="${DEVICE:?DEVICE must be iPhone or iPad}"
   # Build the app and its tests once, for every simulator (4 Dec 2026: the iPad no longer rebuilds it).
   echo "--- 2. Build the app for the simulator tests"
+  ( while sleep 60; do echo "  $(TZ=America/Toronto date +%-I:%M) — still building the app for the tests"; done ) & BEAT=$!
   xcodebuild build-for-testing -project "$SRC/Console.xcodeproj" -scheme Console -destination "generic/platform=iOS Simulator" \
     -derivedDataPath "$TMP/dd" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
-    > "$TMP/build-for-testing.log" 2>&1 || { tail -n 60 "$TMP/build-for-testing.log"; echo "RESULT: the app did not build for the simulator tests"; exit 1; }
+    > "$TMP/build-for-testing.log" 2>&1 || { kill $BEAT 2>/dev/null; tail -n 60 "$TMP/build-for-testing.log"; echo "RESULT: the app did not build for the simulator tests"; exit 1; }
+  kill $BEAT 2>/dev/null || true; echo "  The app is built for the tests."
 
   # One run of all tests on one simulator. Apple's test program sometimes freezes (4 Dec 2026, iPad:
   # stuck 30 minutes before the first test, then crashed). If its log does not move for 10 minutes,
@@ -76,9 +78,20 @@ if [ "$MODE" = test ]; then
       > "$3" 2>&1 &
     # Every 10 seconds: has the test log moved? A running test writes to it all the time, so
     # 10 minutes with no movement (before or during the tests) means it is frozen (Willy, 4 Dec 2026).
-    local pid=$! still=0 size=0 now=0
+    local pid=$! still=0 size=0 now=0 shown=0 n tick=0 line
     while kill -0 "$pid" 2>/dev/null; do
-      sleep 10
+      sleep 10; tick=$((tick + 10))
+      # Show each finished test on the run page as it happens, in plain words (Willy, 4 Dec 2026)
+      n=$(grep -cE "Test Case '-\[.*\]' (passed|failed)" "$3" 2>/dev/null || true); n=${n:-0}
+      if [ "$n" -gt "$shown" ]; then
+        grep -E "Test Case '-\[.*\]' (passed|failed)" "$3" | sed -n "$((shown + 1)),${n}p" | while IFS= read -r line; do
+          t=$(printf '%s' "$line" | sed -E "s/.*test([0-9]+)_([A-Za-z]+).*' (passed|failed).*/\1 \2 \3/")
+          printf '  %s test %s of 9: %s\n' "$([ "${t##* }" = passed ] && echo PASS || echo FAIL)" "${t%% *}" "$(printf '%s' "$t" | cut -d' ' -f2 | sed -E 's/([A-Z])/ \1/g' | sed 's/^ //')"
+        done
+        shown=$n
+      elif [ $((tick % 60)) = 0 ]; then
+        echo "  $(TZ=America/Toronto date +%-I:%M) — $1 tests running, $n of 9 done"
+      fi
       now=$(wc -c < "$3" 2>/dev/null || echo 0)
       if [ "$now" = "$size" ]; then still=$((still + 10)); else still=0; size=$now; fi
       if [ "$still" -ge 600 ]; then
