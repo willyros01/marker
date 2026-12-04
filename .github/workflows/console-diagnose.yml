@@ -1,0 +1,37 @@
+name: Console — read-only check of the helper's App Store and deletion records
+
+# Willy, 4 Dec 2026: why the App Store card still shows Dec 2. Reads two records and prints
+# only dates, counts and Apple's answer — no keys, no golfer data. Changes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Keyless Google sign-in (The Marker's deploy identity)
+        id: auth
+        uses: google-github-actions/auth@v3.0.0
+        with:
+          workload_identity_provider: projects/811267714235/locations/global/workloadIdentityPools/scorecard-github/providers/marker-provider
+          service_account: marker-deployer@scorecard-f41b8.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Read the records
+        env:
+          T: ${{ steps.auth.outputs.access_token }}
+        run: |
+          B=https://firestore.googleapis.com/v1/projects/scorecard-f41b8/databases/(default)/documents
+          echo "--- App Store record (consoleData/appStore)"
+          curl -fsS -H "Authorization: Bearer $T" "$B/consoleData/appStore" \
+            | jq -r '.updateTime as $u | .fields.json.stringValue | fromjson | {savedAt: $u, latestDay, lastTryAt, lastError, lastNotReady, days: (.days|keys|sort|.[-5:])}'
+          echo "--- Deletion job (maintenance/deletionJob)"
+          curl -fsS -H "Authorization: Bearer $T" "$B/maintenance/deletionJob" \
+            | jq -r '.fields | with_entries(.value |= (.stringValue // .integerValue // .timestampValue))'
+          echo "--- Deletion requests waiting (accountDeletions): how many, and their state only"
+          curl -fsS -H "Authorization: Bearer $T" "$B/accountDeletions?pageSize=50&mask.fieldPaths=jobStatus" \
+            | jq -r '[.documents[]? | (.fields.jobStatus.stringValue // "none")] | group_by(.) | map({state: .[0], count: length})'
