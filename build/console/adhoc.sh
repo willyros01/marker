@@ -55,19 +55,24 @@ xcodebuild build-for-testing -project "$SRC/Console.xcodeproj" -scheme Console -
   -derivedDataPath "$TMP/dd" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
   > "$TMP/build-for-testing.log" 2>&1 || { tail -n 60 "$TMP/build-for-testing.log"; echo "RESULT: the app did not build for the simulator tests"; exit 1; }
 
-# One run of all tests on one simulator. Apple's test program sometimes freezes before the first
-# test starts (4 Dec 2026, iPad: stuck 30 minutes, then crashed). If no test has started after
-# 10 minutes, or it crashes before the first test, this answers "stuck" (2), not failed (1).
+# One run of all tests on one simulator. Apple's test program sometimes freezes (4 Dec 2026, iPad:
+# stuck 30 minutes before the first test, then crashed). If its log does not move for 10 minutes,
+# or it crashes before the first test, this answers "stuck" (2), not failed (1); the simulator is
+# then reset and all its tests run once more (a full run).
 run_tests() {   # $1 = kind, $2 = simulator id, $3 = log
   xcodebuild test-without-building -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$2" \
     -derivedDataPath "$TMP/dd" -resultBundlePath "$TMP/tests-$1-$(date +%s).xcresult" \
     > "$3" 2>&1 &
-  local pid=$! waited=0
+  # Every 10 seconds: has the test log moved? A running test writes to it all the time, so
+  # 10 minutes with no movement (before or during the tests) means it is frozen (Willy, 4 Dec 2026).
+  local pid=$! still=0 size=0 now=0
   while kill -0 "$pid" 2>/dev/null; do
-    sleep 10; waited=$((waited + 10))
-    if [ "$waited" -ge 600 ] && ! grep -q "Test Case '-\[" "$3"; then
+    sleep 10
+    now=$(wc -c < "$3" 2>/dev/null || echo 0)
+    if [ "$now" = "$size" ]; then still=$((still + 10)); else still=0; size=$now; fi
+    if [ "$still" -ge 600 ]; then
       kill "$pid" 2>/dev/null || true; sleep 5; kill -9 "$pid" 2>/dev/null || true
-      echo "  The $1 simulator's test program froze before the first test (10 minutes)."
+      echo "  The $1 simulator's tests froze: no movement for 10 minutes."
       return 2
     fi
   done
@@ -92,7 +97,7 @@ for kind in iPhone iPad; do
   LOG="$TMP/test-$kind.log"
   rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
   if [ "$rc" = 2 ]; then
-    # Frozen before any test ran: reset this simulator and run all its tests once more (a full run).
+    # Frozen: reset this simulator and run all its tests once more (a full run).
     echo "  Resetting the $kind simulator and running all its tests again."
     xcrun simctl shutdown "$SIM" 2>/dev/null || true
     xcrun simctl erase "$SIM" 2>/dev/null || true
