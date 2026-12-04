@@ -61,7 +61,7 @@ xcodebuild build-for-testing -project "$SRC/Console.xcodeproj" -scheme Console -
 # then reset and all its tests run once more (a full run).
 run_tests() {   # $1 = kind, $2 = simulator id, $3 = log
   xcodebuild test-without-building -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$2" \
-    -derivedDataPath "$TMP/dd" -resultBundlePath "$TMP/tests-$1-$(date +%s).xcresult" \
+    -derivedDataPath "$TMP/dd-$1" -resultBundlePath "$TMP/tests-$1-$(date +%s).xcresult" \
     > "$3" 2>&1 &
   # Every 10 seconds: has the test log moved? A running test writes to it all the time, so
   # 10 minutes with no movement (before or during the tests) means it is frozen (Willy, 4 Dec 2026).
@@ -87,32 +87,58 @@ start_sim() {   # $1 = simulator id; fully up before the tests start (a cold iPa
   xcrun simctl bootstatus "$1" -b > /dev/null 2>&1
 }
 
-for kind in iPhone iPad; do
+# The iPhone and the iPad simulators run their tests at the same time, on this one Mac
+# (Willy, 4 Dec 2026). Each has its own copy of the built app and its own log.
+one_device() {   # $1 = kind; answers 0 passed, 1 failed (its result in $TMP/rc-$1)
+  local kind=$1 SIM LOG rc=0
   SIM="$(pick "$kind")"
-  [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; exit 1; }
+  [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; echo 1 > "$TMP/rc-$kind"; return 1; }
   echo "--- 2. Simulator tests on an $kind ($(xcrun simctl list devices | grep "$SIM" | sed 's/^ *//' | cut -d'(' -f1))"
-  # The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
-  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
-  start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start"; exit 1; }
+  start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start"; echo 1 > "$TMP/rc-$kind"; return 1; }
   LOG="$TMP/test-$kind.log"
-  rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
+  run_tests "$kind" "$SIM" "$LOG" || rc=$?
   if [ "$rc" = 2 ]; then
     # Frozen: reset this simulator and run all its tests once more (a full run).
     echo "  Resetting the $kind simulator and running all its tests again."
     xcrun simctl shutdown "$SIM" 2>/dev/null || true
     xcrun simctl erase "$SIM" 2>/dev/null || true
-    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start after the reset"; exit 1; }
+    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start after the reset"; echo 1 > "$TMP/rc-$kind"; return 1; }
     rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
   fi
-  words "$kind" < "$LOG"
-  if [ "$rc" != 0 ]; then
-    grep -E "error:|XCTAssert|: error" "$LOG" | tail -n 30 || true
-    echo "--- last lines of the $kind test log:"; tail -n 40 "$LOG" || true
-    mkdir -p out && cp "$LOG" "out/test-$kind.log" || true
-    echo "RESULT: the $kind simulator tests FAILED — nothing was built"; exit 1
-  fi
-  echo "PASS: all $kind simulator tests"
+  echo "$rc" > "$TMP/rc-$kind"
+  [ "$rc" = 0 ]
+}
+
+# The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+cp -R "$TMP/dd" "$TMP/dd-iPhone"; cp -R "$TMP/dd" "$TMP/dd-iPad"
+rm -f "$TMP/rc-iPhone" "$TMP/rc-iPad"
+one_device iPhone > "$TMP/run-iPhone.txt" 2>&1 & P1=$!
+one_device iPad > "$TMP/run-iPad.txt" 2>&1 & P2=$!
+# Stop at the first failure: if one simulator fails, the other is stopped too.
+while kill -0 "$P1" 2>/dev/null || kill -0 "$P2" 2>/dev/null; do
+  sleep 10
+  for k in iPhone iPad; do
+    if [ -f "$TMP/rc-$k" ] && [ "$(cat "$TMP/rc-$k")" != 0 ]; then
+      kill "$P1" "$P2" 2>/dev/null || true; pkill -f "test-without-building" 2>/dev/null || true; break 2
+    fi
+  done
 done
+wait "$P1" 2>/dev/null || true; wait "$P2" 2>/dev/null || true
+
+failed=""
+for kind in iPhone iPad; do
+  cat "$TMP/run-$kind.txt" 2>/dev/null || true
+  LOG="$TMP/test-$kind.log"
+  [ -f "$LOG" ] && words "$kind" < "$LOG"
+  if [ "$(cat "$TMP/rc-$kind" 2>/dev/null || echo stopped)" = 0 ]; then echo "PASS: all $kind simulator tests"; continue; fi
+  if [ ! -f "$TMP/rc-$kind" ]; then echo "  The $kind tests were stopped because the other simulator failed."; continue; fi
+  failed="$failed $kind"
+  grep -E "error:|XCTAssert|: error" "$LOG" 2>/dev/null | tail -n 30 || true
+  echo "--- last lines of the $kind test log:"; tail -n 40 "$LOG" 2>/dev/null || true
+  mkdir -p out && cp "$LOG" "out/test-$kind.log" 2>/dev/null || true
+done
+[ -z "$failed" ] || { echo "RESULT: the$failed simulator tests FAILED — nothing was built"; exit 1; }
 
 echo "--- 3. Make sure Willy's iPhone and iPad are registered with Apple"
 node build/console/devices.mjs "$SRC/devices.txt"
