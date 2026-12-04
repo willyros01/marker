@@ -35,3 +35,28 @@ jobs:
           echo "--- Deletion requests waiting (accountDeletions): how many, and their state only"
           curl -fsS -H "Authorization: Bearer $T" "$B/accountDeletions?pageSize=50&mask.fieldPaths=jobStatus" \
             | jq -r '[.documents[]? | (.fields.jobStatus.stringValue // "none")] | group_by(.) | map({state: .[0], count: length})'
+      - name: Ask Apple directly about recent days (read only, prints Apple's own answer)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          cat > /tmp/ask.mjs <<'JS'
+          import crypto from "node:crypto";
+          const b64 = (x) => Buffer.from(x).toString("base64url");
+          const t = Math.floor(Date.now() / 1000);
+          const head = b64(JSON.stringify({ alg: "ES256", kid: process.env.ASC_KEY_ID.trim(), typ: "JWT" }));
+          const body = b64(JSON.stringify({ iss: process.env.ASC_ISSUER_ID.trim(), iat: t, exp: t + 600, aud: "appstoreconnect-v1" }));
+          const sig = crypto.sign("sha256", Buffer.from(head + "." + body), { key: process.env.ASC_KEY_P8, dsaEncoding: "ieee-p1363" });
+          const jwt = head + "." + body + "." + b64(sig);
+          for (const day of ["2026-12-04", "2026-12-03", "2026-12-02", "2026-11-28", "2026-11-27"]) {
+            for (const freq of ["DAILY"]) {
+              const q = `https://api.appstoreconnect.apple.com/v1/salesReports?filter[frequency]=${freq}&filter[reportType]=SALES&filter[reportSubType]=SUMMARY&filter[version]=1_1&filter[vendorNumber]=94897250&filter[reportDate]=${day}`;
+              const r = await fetch(q, { headers: { Authorization: "Bearer " + jwt, Accept: "application/a-gzip" } });
+              const txt = r.ok ? `report received (${(await r.arrayBuffer()).byteLength} bytes)` : (await r.text()).replace(/\s+/g, " ").slice(0, 300);
+              console.log(`${day} ${freq}: ${r.status} ${txt}`);
+            }
+          }
+          JS
+          node /tmp/ask.mjs
+
