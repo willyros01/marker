@@ -49,24 +49,61 @@ if p and out:
 }
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "### Console app — simulator tests" >> "$GITHUB_STEP_SUMMARY"
 
+# Build the app and its tests once, for every simulator (4 Dec 2026: the iPad no longer rebuilds it).
+echo "--- 2. Build the app for the simulator tests"
+xcodebuild build-for-testing -project "$SRC/Console.xcodeproj" -scheme Console -destination "generic/platform=iOS Simulator" \
+  -derivedDataPath "$TMP/dd" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
+  > "$TMP/build-for-testing.log" 2>&1 || { tail -n 60 "$TMP/build-for-testing.log"; echo "RESULT: the app did not build for the simulator tests"; exit 1; }
+
+# One run of all tests on one simulator. Apple's test program sometimes freezes before the first
+# test starts (4 Dec 2026, iPad: stuck 30 minutes, then crashed). If no test has started after
+# 10 minutes, or it crashes before the first test, this answers "stuck" (2), not failed (1).
+run_tests() {   # $1 = kind, $2 = simulator id, $3 = log
+  xcodebuild test-without-building -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$2" \
+    -derivedDataPath "$TMP/dd" -resultBundlePath "$TMP/tests-$1-$(date +%s).xcresult" \
+    > "$3" 2>&1 &
+  local pid=$! waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 10; waited=$((waited + 10))
+    if [ "$waited" -ge 600 ] && ! grep -q "Test Case '-\[" "$3"; then
+      kill "$pid" 2>/dev/null || true; sleep 5; kill -9 "$pid" 2>/dev/null || true
+      echo "  The $1 simulator's test program froze before the first test (10 minutes)."
+      return 2
+    fi
+  done
+  if wait "$pid"; then return 0; fi
+  if grep -q "Test Case '-\[" "$3"; then return 1; fi
+  echo "  The $1 simulator's test program stopped before the first test:"; grep -E "encountered an error|crashed" "$3" | tail -n 3 || true
+  return 2
+}
+
+start_sim() {   # $1 = simulator id; fully up before the tests start (a cold iPad can be slow)
+  xcrun simctl boot "$1" 2>/dev/null || true
+  xcrun simctl bootstatus "$1" -b > /dev/null 2>&1
+}
+
 for kind in iPhone iPad; do
   SIM="$(pick "$kind")"
   [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; exit 1; }
   echo "--- 2. Simulator tests on an $kind ($(xcrun simctl list devices | grep "$SIM" | sed 's/^ *//' | cut -d'(' -f1))"
   # The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
   defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
-  # Start the simulator first and wait until it is fully up (a cold iPad can be slow).
-  xcrun simctl boot "$SIM" 2>/dev/null || true
-  xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1 || { echo "RESULT: the $kind simulator did not start"; exit 1; }
-  xcodebuild test -project "$SRC/Console.xcodeproj" -scheme Console -destination "id=$SIM" \
-    -resultBundlePath "$TMP/tests-$kind.xcresult" \
-    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
-    > "$TMP/test-$kind.log" 2>&1 && ok=1 || ok=0
-  words "$kind" < "$TMP/test-$kind.log"
-  if [ "$ok" != 1 ]; then
-    grep -E "error:|XCTAssert|: error" "$TMP/test-$kind.log" | tail -n 30 || true
-    echo "--- last lines of the $kind test log:"; tail -n 40 "$TMP/test-$kind.log" || true
-    mkdir -p out && cp "$TMP/test-$kind.log" "out/test-$kind.log" || true
+  start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start"; exit 1; }
+  LOG="$TMP/test-$kind.log"
+  rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
+  if [ "$rc" = 2 ]; then
+    # Frozen before any test ran: reset this simulator and run all its tests once more (a full run).
+    echo "  Resetting the $kind simulator and running all its tests again."
+    xcrun simctl shutdown "$SIM" 2>/dev/null || true
+    xcrun simctl erase "$SIM" 2>/dev/null || true
+    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start after the reset"; exit 1; }
+    rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
+  fi
+  words "$kind" < "$LOG"
+  if [ "$rc" != 0 ]; then
+    grep -E "error:|XCTAssert|: error" "$LOG" | tail -n 30 || true
+    echo "--- last lines of the $kind test log:"; tail -n 40 "$LOG" || true
+    mkdir -p out && cp "$LOG" "out/test-$kind.log" || true
     echo "RESULT: the $kind simulator tests FAILED — nothing was built"; exit 1
   fi
   echo "PASS: all $kind simulator tests"
