@@ -93,9 +93,19 @@ if [ "$MODE" = test ]; then
     return 2
   }
 
-  start_sim() {   # $1 = simulator id; fully up before the tests start (a cold iPad can be slow)
+  start_sim() {   # $1 = simulator id; fully up before the tests start, within 5 minutes
     xcrun simctl boot "$1" 2>/dev/null || true
-    xcrun simctl bootstatus "$1" -b > /dev/null 2>&1
+    xcrun simctl bootstatus "$1" -b > /dev/null 2>&1 &
+    local bp=$! waited=0
+    while kill -0 "$bp" 2>/dev/null; do
+      sleep 5; waited=$((waited + 5))
+      if [ "$waited" -ge 300 ]; then
+        kill "$bp" 2>/dev/null || true
+        echo "  The simulator did not finish starting within 5 minutes."
+        return 1
+      fi
+    done
+    wait "$bp"
   }
 
 
@@ -105,7 +115,11 @@ if [ "$MODE" = test ]; then
   # The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
   defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
   cp -R "$TMP/dd" "$TMP/dd-$kind"
-  start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start"; exit 1; }
+  if ! start_sim "$SIM"; then
+    echo "  Resetting the $kind simulator and starting it again."
+    xcrun simctl shutdown "$SIM" 2>/dev/null || true; xcrun simctl erase "$SIM" 2>/dev/null || true
+    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start, even after a reset"; exit 1; }
+  fi
   LOG="$TMP/test-$kind.log"
   rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
   if [ "$rc" = 2 ]; then
