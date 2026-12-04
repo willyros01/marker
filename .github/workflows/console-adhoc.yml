@@ -15,6 +15,12 @@ on:
     paths:
       - build/console/**
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Which GitHub Mac: macos-26 (ordinary) or xcode-27 (Xcode 27)"
+        type: choice
+        options: [macos-26, xcode-27]
+        default: macos-26
   # Daily check whether the Ad Hoc signature is near its end (the check job below).
   # Willy, 3 Dec 2026: rebuild by itself after each yearly Apple membership renewal.
   schedule:
@@ -24,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: console-adhoc
+  group: console-adhoc-${{ inputs.mac || 'macos-26' }}
   cancel-in-progress: false
 
 jobs:
@@ -78,7 +84,7 @@ jobs:
   build:
     needs: check
     if: needs.check.outputs.build == 'yes'
-    runs-on: macos-26   # GitHub's ordinary Mac (Willy, 4 Dec 2026: no Xcode 27 Mac was handed out for this Ad Hoc app; App Store builds stay on Xcode 27)
+    runs-on: ${{ inputs.mac || 'macos-26' }}   # ordinary Mac unless chosen by hand (Willy, 4 Dec 2026); App Store builds stay on Xcode 27
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
