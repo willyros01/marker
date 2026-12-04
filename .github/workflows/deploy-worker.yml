@@ -92,6 +92,9 @@ jobs:
         if: steps.auth.outcome == 'success'
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           set -euo pipefail
           umask 077
@@ -107,7 +110,11 @@ jobs:
             | jq -r '.[0].document.fields.lookupKey.stringValue // empty')
           [ -n "$golf" ] && echo "::add-mask::$golf"
           [ -n "$golf" ] || echo "::warning::No course-search key found in The Scorecard; search will say it is not set up."
-          jq -n --arg sa "$sa_json" --arg golf "$golf" '{SA_KEY: $sa, GOLF_KEY: $golf}' > "$RUNNER_TEMP/secrets.json"
+          # Willy's console app (4 Dec 2026): the helper reads App Store downloads itself,
+          # with the same Apple key the iPhone builds use (never shown, never logged).
+          jq -n --arg sa "$sa_json" --arg golf "$golf" \
+            --arg aid "${ASC_KEY_ID:-}" --arg ais "${ASC_ISSUER_ID:-}" --arg ap8 "${ASC_KEY_P8:-}" \
+            '{SA_KEY: $sa, GOLF_KEY: $golf, ASC_KEY_ID: $aid, ASC_ISSUER_ID: $ais, ASC_KEY_P8: $ap8}' > "$RUNNER_TEMP/secrets.json"
 
       - name: Deploy
         if: steps.auth.outcome == 'success'

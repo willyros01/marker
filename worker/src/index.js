@@ -54,6 +54,7 @@ import * as game from "./game.js";
 import * as usage from "./usage.js";
 import { udidRoute } from "./udid.js";
 import * as consoleFigures from "./console.js";
+import { readAppStore } from "./appstore.js";
 
 /* Must match the daily line in wrangler.toml. 07:00 UTC = 3 am Toronto (summer), 2 am (winter). */
 const DAILY = "0 7 * * *";
@@ -288,8 +289,14 @@ export default {
       try { const r = await noteDeletedAccounts(fs); if (r.requests) console.log("deleted accounts", JSON.stringify(r)); }
       catch (e) { console.log("deleted-account note failed, nothing changed:", e && e.message); }
       if (s && (s.posted || s.refused || s.left)) return;   /* a card used this run's calls */
-      try { const r = await finishDeletions(fs, authFor(env), { log }); if (r.requests) console.log("deletions", JSON.stringify(r)); }
-      catch (e) { console.log("deletion job failed, tried again in 5 minutes:", e && e.message); }
+      let busy = false;
+      try { const r = await finishDeletions(fs, authFor(env), { log }); if (r.requests) { busy = true; console.log("deletions", JSON.stringify(r)); } }
+      catch (e) { busy = true; console.log("deletion job failed, tried again in 5 minutes:", e && e.message); }
+      /* Willy's console app (appstore.js, 4 Dec 2026): in a quiet run only, save yesterday's
+         App Store downloads once Apple has them (asks Apple at most once an hour). */
+      if (busy) return;
+      try { const r = await readAppStore(fs, env); if (!r.skipped) console.log("app store", JSON.stringify(r)); }
+      catch (e) { console.log("app store read failed, nothing saved, tried again within the hour:", e && e.message); }
     })());
   },
 };
