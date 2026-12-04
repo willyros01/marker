@@ -1,25 +1,13 @@
-/* One-off, read-only check (Willy, 4 Dec 2026): can the existing Cloudflare key read
- * statistics, and does Cloudflare give the AI allowance in neurons? Prints numbers only. */
+/* One-off, read-only check (Willy, 4 Dec 2026): the month by day, as Console would ask. Numbers only. */
 const T = process.env.CLOUDFLARE_API_TOKEN;
-const gql = async (query, variables = {}) => {
-  const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
-    headers: { Authorization: `Bearer ${T}`, "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) });
-  return { status: r.status, body: await r.json() };
-};
+const gql = async (query, variables = {}) => (await (await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
+  headers: { Authorization: `Bearer ${T}`, "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) })).json());
 const acc = (await (await fetch("https://api.cloudflare.com/client/v4/accounts", { headers: { Authorization: `Bearer ${T}` } })).json()).result[0].id;
-console.log("account found:", !!acc);
-/* what the account offers about AI and Workers */
-const types = await gql(`{ __type(name: "account") { fields { name } } }`);
-const names = (types.body.data?.__type?.fields || []).map((f) => f.name).filter((n) => /^(ai|workersInvocations)/i.test(n));
-console.log("datasets:", names.join(", ") || JSON.stringify(types.body.errors || types.body).slice(0, 300));
-for (const n of names.filter((x) => /^ai/i.test(x))) {
-  const t = await gql(`{ __type(name: "Account${n[0].toUpperCase()}${n.slice(1)}") { fields { name type { name ofType { name } } } } }`);
-  const fs = (t.body.data?.__type?.fields || []).map((f) => f.name);
-  console.log(`  ${n}: ${fs.join(", ")}`);
-  const sum = fs.includes("sum") ? await gql(`{ __type(name: "Account${n[0].toUpperCase()}${n.slice(1)}Sum") { fields { name } } }`) : null;
-  if (sum) console.log(`  ${n}.sum: ${(sum.body.data?.__type?.fields || []).map((f) => f.name).join(", ")}`);
-}
-const end = new Date(), start = new Date(end - 24 * 3600e3);
-const w = await gql(`query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:50,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests errors}dimensions{scriptName}}}}}`,
-  { a: acc, s: start.toISOString(), e: end.toISOString() });
-console.log("workers, last 24 h:", JSON.stringify(w.body.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive || w.body.errors).slice(0, 600));
+const q = `query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){
+  w: workersInvocationsAdaptive(limit:1000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50 cpuTimeP99}dimensions{scriptName date}}
+  ai: aiInferenceAdaptiveGroups(limit:1000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date modelId}}}}}`;
+const r = await gql(q, { a: acc, d: "2026-11-05" });
+if (r.errors) console.log("errors:", JSON.stringify(r.errors).slice(0, 500));
+const a = r.data?.viewer?.accounts?.[0] || {};
+console.log("worker rows:", (a.w || []).length, JSON.stringify((a.w || []).slice(0, 4)));
+console.log("ai rows:", JSON.stringify(a.ai || []).slice(0, 800));
