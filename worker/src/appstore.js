@@ -103,6 +103,25 @@ export async function readAppStore(fs, env, { now = Date.now(), fetchFn = (...a)
   state.apps = state.apps || {};
   if (!due(state, now)) return { skipped: "not due" };
 
+  try {
+    return await askApple(fs, env, doc, state, { now, fetchFn, token });
+  } catch (e) {
+    /* Apple refused or did not answer: note the try (the record as it was, nothing else
+       changed) so the next try waits an hour, not 5 minutes (Willy, 4 Dec 2026). */
+    const was = doc && doc.data.json ? JSON.parse(doc.data.json) : { days: {}, apps: {} };
+    was.lastTryAt = new Date(now).toISOString();
+    was.lastError = String((e && e.message) || "Apple did not answer").slice(0, 200);
+    const json = JSON.stringify(was);
+    try {
+      await fs.commit([doc
+        ? updateWrite(fs, DOC, { json }, { updateTime: doc.updateTime, now: ["updatedAt"] })
+        : setWrite(fs, DOC, { json }, { exists: false, now: ["updatedAt"] })]);
+    } catch { /* could not note it: the next 5-minute run tries again */ }
+    throw e;
+  }
+}
+
+async function askApple(fs, env, doc, state, { now, fetchFn, token }) {
   const jwt = token || await appleToken(env, now);
   const apple = (path, accept) => fetchFn("https://api.appstoreconnect.apple.com/v1/" + path, { headers: { Authorization: "Bearer " + jwt, Accept: accept } });
 
@@ -128,6 +147,7 @@ export async function readAppStore(fs, env, { now = Date.now(), fetchFn = (...a)
   const keys = Object.keys(state.days).sort();
   for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete state.days[k];
   state.lastTryAt = new Date(now).toISOString();
+  delete state.lastError;
   state.updatedAt = state.lastTryAt;
   state.latestDay = Object.keys(state.days).sort().pop() || null;
 

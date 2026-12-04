@@ -89,11 +89,31 @@ test("Not ready yet: nothing for yesterday, one try an hour", async () => {
   assert.ok(g.asked.length > n, "tries again after an hour");
 });
 
-test("Apple refusing: nothing is saved", async () => {
-  const fs = fakeFs({ "consoleData/appStore": { json: JSON.stringify({ days: {}, apps: {} }) } });
-  const before = (await fs.get("consoleData/appStore")).updateTime;
-  await assert.rejects(a.readAppStore(fs, ENV, { now: NOW, fetchFn: async () => new Response("{}", { status: 401 }) }));
-  assert.equal((await fs.get("consoleData/appStore")).updateTime, before);
+test("Apple refusing: no figures change, and the next try waits an hour, not 5 minutes", async () => {
+  const start = { days: { "2026-12-01": { "111": { d: 2, r: 0, u: 0, c: { CA: 2 } } } }, apps: { "111": { name: "Fairpot" } } };
+  const fs = fakeFs({ "consoleData/appStore": { json: JSON.stringify(start) } });
+  let asked = 0;
+  const refuse = async () => { asked++; return new Response("{}", { status: 401 }); };
+  await assert.rejects(a.readAppStore(fs, ENV, { now: NOW, fetchFn: refuse }));
+  const saved = JSON.parse((await fs.get("consoleData/appStore")).data.json);
+  assert.deepEqual(saved.days, start.days, "the figures are as they were");
+  assert.deepEqual(saved.apps, start.apps);
+  assert.equal(saved.lastTryAt, new Date(NOW).toISOString(), "the try is noted");
+  assert.match(saved.lastError, /401/);
+  const n = asked;
+  assert.deepEqual(await a.readAppStore(fs, ENV, { now: NOW + 5 * 60000, fetchFn: refuse }), { skipped: "not due" }, "5 minutes later: no new try");
+  assert.equal(asked, n);
+  await assert.rejects(a.readAppStore(fs, ENV, { now: NOW + 61 * 60000, fetchFn: refuse }), "an hour later: tries again");
+  assert.ok(asked > n);
+});
+
+test("After a refusal, a good answer saves the figures and clears the refusal note", async () => {
+  const fs = fakeFs({ "consoleData/appStore": { json: JSON.stringify({ days: {}, apps: {}, lastTryAt: new Date(NOW - 2 * 3600000).toISOString(), lastError: "Apple refused the app list (401)" }) } });
+  const g = apple({ days: { "2026-12-03": [["Fairpot", "1", "3", "CA", "111", ""]] } });
+  await a.readAppStore(fs, ENV, { now: NOW, fetchFn: g.fetchFn });
+  const saved = JSON.parse((await fs.get("consoleData/appStore")).data.json);
+  assert.equal(saved.days["2026-12-03"]["111"].d, 3);
+  assert.equal(saved.lastError, undefined);
 });
 
 test("Without the Apple key the step does nothing", async () => {
