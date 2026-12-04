@@ -9,3 +9,4 @@ Change this file (on the console-build branch) to build the console app again.
 2026-12-03: 1.1.3 rebuild after the test-scroll fix
 2026-12-04 Console 1.1.4 Cloudflare card
 2026-12-04 Console 1.1.4 again (test 7 app-closing fix)
+2026-12-04 Console 1.1.5 Scheduled jobs card and notes
