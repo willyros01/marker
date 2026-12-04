@@ -119,3 +119,21 @@ test("After a refusal, a good answer saves the figures and clears the refusal no
 test("Without the Apple key the step does nothing", async () => {
   assert.deepEqual(await a.readAppStore(fakeFs({}), {}, { now: NOW }), { skipped: "no Apple key" });
 });
+
+test("The App Store note says when Apple was last checked and what it said", async () => {
+  const { appStoreNote } = await import("../../worker/src/console.js");
+  assert.equal(appStoreNote({ lastTryAt: "2026-12-04T14:45:00Z", latestDay: "2026-12-02", lastNotReady: ["2026-12-03"] }),
+    "Apple last checked 9:45 am: Dec 3 not ready yet. Next try within the hour.");
+  assert.equal(appStoreNote({ lastTryAt: "2026-12-04T16:45:00Z", latestDay: "2026-12-03", lastNotReady: [] }), "Apple last checked 11:45 am: up to date");
+  assert.equal(appStoreNote({ lastTryAt: "2026-12-04T14:45:00Z", lastError: "Apple refused the app list (401)" }),
+    "Apple last checked 9:45 am: Apple refused the app list (401). Next try within the hour.");
+  assert.equal(appStoreNote({}), null);
+});
+
+test("A try where Apple's day is not ready is noted, so the note can say so", async () => {
+  const fs = fakeFs({});
+  const g = apple({ days: { "2026-12-03": "notReady" } });
+  await a.readAppStore(fs, ENV, { now: NOW, fetchFn: g.fetchFn });
+  const saved = JSON.parse((await fs.get("consoleData/appStore")).data.json);
+  assert.deepEqual(saved.lastNotReady, ["2026-12-03"]);
+});

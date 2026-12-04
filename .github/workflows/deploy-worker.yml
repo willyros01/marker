@@ -97,6 +97,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           CF_STATS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ steps.cf.outputs.account }}
+          CRONJOB_API_KEY: ${{ secrets.CRONJOB_API_KEY }}
         run: |
           set -euo pipefail
           umask 077
@@ -116,8 +117,8 @@ jobs:
           # with the same Apple key the iPhone builds use (never shown, never logged).
           jq -n --arg sa "$sa_json" --arg golf "$golf" \
             --arg aid "${ASC_KEY_ID:-}" --arg ais "${ASC_ISSUER_ID:-}" --arg ap8 "${ASC_KEY_P8:-}" \
-            --arg cft "${CF_STATS_TOKEN:-}" --arg cfa "${CF_ACCOUNT:-}" \
-            '{SA_KEY: $sa, GOLF_KEY: $golf, ASC_KEY_ID: $aid, ASC_ISSUER_ID: $ais, ASC_KEY_P8: $ap8, CF_STATS_TOKEN: $cft, CF_ACCOUNT: $cfa}' > "$RUNNER_TEMP/secrets.json"
+            --arg cft "${CF_STATS_TOKEN:-}" --arg cfa "${CF_ACCOUNT:-}" --arg cjk "${CRONJOB_API_KEY:-}" \
+            '{SA_KEY: $sa, GOLF_KEY: $golf, ASC_KEY_ID: $aid, ASC_ISSUER_ID: $ais, ASC_KEY_P8: $ap8, CF_STATS_TOKEN: $cft, CF_ACCOUNT: $cfa, CRONJOB_API_KEY: $cjk}' > "$RUNNER_TEMP/secrets.json"
 
       - name: Deploy
         if: steps.auth.outcome == 'success'
@@ -145,6 +146,18 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/search?q=royal")
           [ "$code" = "401" ] || { echo "::error::Search answered without a sign-in ($code)."; exit 1; }
           echo "Worker $URL is up (version $v)."
+
+      - name: Check the cron-job.org key (one read of the 100 a day; job titles and results only)
+        if: steps.secrets.outcome == 'success'
+        continue-on-error: true
+        env:
+          CRONJOB_API_KEY: ${{ secrets.CRONJOB_API_KEY }}
+        run: |
+          if [ -z "$CRONJOB_API_KEY" ]; then echo "No cron-job.org key saved yet."; exit 0; fi
+          code=$(curl -sS -o "$RUNNER_TEMP/cj.json" -w '%{http_code}' -H "Authorization: Bearer $CRONJOB_API_KEY" https://api.cron-job.org/jobs)
+          if [ "$code" != "200" ]; then echo "::warning title=cron-job.org key::cron-job.org answered $code to the key"; exit 0; fi
+          jq -r '"cron-job.org key works: \(.jobs|length) jobs", (.jobs[] | "  \(.title) | on: \(.enabled) | last result code: \(.lastStatus) | \(.lastDuration) ms")' "$RUNNER_TEMP/cj.json"
+          rm -f "$RUNNER_TEMP/cj.json"
 
       - name: Old keys out, address in
         if: steps.auth.outcome == 'success'

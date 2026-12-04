@@ -148,6 +148,7 @@ async function askApple(fs, env, doc, state, { now, fetchFn, token }) {
   for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete state.days[k];
   state.lastTryAt = new Date(now).toISOString();
   delete state.lastError;
+  state.lastNotReady = notReady;
   state.updatedAt = state.lastTryAt;
   state.latestDay = Object.keys(state.days).sort().pop() || null;
 

@@ -55,6 +55,7 @@ import * as usage from "./usage.js";
 import { udidRoute } from "./udid.js";
 import * as consoleFigures from "./console.js";
 import { readAppStore } from "./appstore.js";
+import { cronJobs } from "./cronjobs.js";
 
 /* Must match the daily line in wrangler.toml. 07:00 UTC = 3 am Toronto (summer), 2 am (winter). */
 const DAILY = "0 7 * * *";
@@ -159,6 +160,14 @@ export default {
         if (url.pathname === "/console/cloudflare") {
           try { return reply(await consoleFigures.cloudflare(env), 200, h); }
           catch (e) { if (e && e.code) return reply({ error: e.code === "NO_CF_ACCESS" ? "Cloudflare statistics are not set up yet" : "Cloudflare did not answer; pull down to try again" }, 200, h); throw e; }
+        }
+        if (url.pathname === "/console/cronjobs") {
+          try { return reply(await cronJobs(fs, env), 200, h); }
+          catch (e) {
+            if (e && e.code) return reply({ error: e.code === "NO_CRON_KEY" ? "cron-job.org is not set up yet"
+              : e.code === "CRON_REFUSED" ? "cron-job.org refused the key" : "cron-job.org did not answer; pull down to try again" }, 200, h);
+            throw e;
+          }
         }
         if (url.pathname === "/console/projects" || url.pathname === "/console/cloud") {
           let token;

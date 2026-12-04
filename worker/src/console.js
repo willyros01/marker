@@ -13,6 +13,7 @@
  *   POST /console/projects    -> the Google projects whose usage the helper may read
  *   POST /console/appstore    -> App Store downloads per app: each of the last 30 Apple days,
  *                                7 / 30 / 365 days, and per country (saved by console-appstore.yml)
+ *   POST /console/cronjobs    -> Willy's cron-job.org jobs: last run, passed or failed (cronjobs.js)
  *   POST /console/cloud {project} -> one project's usage now: functions (runs, paid
  *                                hours) and database (reads, writes, deletes) for
  *                                today, yesterday, each day this month
@@ -324,6 +325,21 @@ const sumObj = (into, from) => { for (const [k, v] of Object.entries(from || {})
 const topList = (o, n = 40) => Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
   .slice(0, n).map(([code, downloads]) => ({ code, downloads }));
 
+/* One line under the App Store card (4 Dec 2026): when Apple was last asked and what it said. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDay = (d) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
+const torontoClock = (ms) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true })
+  .format(new Date(ms)).replace(/\s?AM$/, " am").replace(/\s?PM$/, " pm");
+export function appStoreNote(s) {
+  const t = Date.parse(s.lastTryAt || "");
+  if (!Number.isFinite(t)) return null;
+  const at = `Apple last checked ${torontoClock(t)}`;
+  if (s.lastError) return `${at}: ${s.lastError}. Next try within the hour.`;
+  const late = (s.lastNotReady || []).filter((d) => d > (s.latestDay || ""));
+  if (late.length) return `${at}: ${late.sort().map(shortDay).join(", ")} not ready yet. Next try within the hour.`;
+  return `${at}: up to date`;
+}
+
 export async function appStore(fs) {
   const doc = await fs.get("consoleData/appStore");
   if (!doc || !doc.data.json) return { ready: false };
@@ -347,7 +363,7 @@ export async function appStore(fs) {
       updates30, daily, countries30: topList(c30), countriesYear: topList(cYear) };
   }).sort((a, b) => (b.year - a.year) || a.name.localeCompare(b.name));
   const all = last30.map((day, i) => ({ day, downloads: apps.reduce((t, a) => t + a.daily[i].downloads, 0) }));
-  return { ready: true, latestDay: latest, updatedAt: s.updatedAt, daysKept: Object.keys(s.days).length,
+  return { ready: true, latestDay: latest, updatedAt: s.updatedAt, daysKept: Object.keys(s.days).length, note: appStoreNote(s),
     totals: { latest: all[29].downloads, days7: apps.reduce((t, a) => t + a.days7, 0), days30: apps.reduce((t, a) => t + a.days30, 0), year: apps.reduce((t, a) => t + a.year, 0) },
     daily: all, apps };
 }
