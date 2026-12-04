@@ -2,3 +2,4 @@ Change this file (on the console-build branch) to build the console app again.
 2026-12-03: sign out now asks with a Cancel / Sign out box
 2026-12-03: start each simulator before testing; show the test log if a test fails
 2026-12-03: Console 1.1.0 (new look, App Store screen, Mac)
+2026-12-03: tests wait for the keyboard before typing (focus flake fixed)

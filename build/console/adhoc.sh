@@ -53,6 +53,8 @@ for kind in iPhone iPad; do
   SIM="$(pick "$kind")"
   [ -n "$SIM" ] || { echo "RESULT: no $kind simulator on this Mac"; exit 1; }
   echo "--- 2. Simulator tests on an $kind ($(xcrun simctl list devices | grep "$SIM" | sed 's/^ *//' | cut -d'(' -f1))"
+  # The on-screen keyboard must come up when a field is tapped (no Mac keyboard attached to the simulator).
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
   # Start the simulator first and wait until it is fully up (a cold iPad can be slow).
   xcrun simctl boot "$SIM" 2>/dev/null || true
   xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1 || { echo "RESULT: the $kind simulator did not start"; exit 1; }
