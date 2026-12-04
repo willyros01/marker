@@ -1,0 +1,41 @@
+name: Console app — restart a test part GitHub could not give a Mac
+
+# Willy, 4 Dec 2026: when GitHub is short of Macs it gives up on a waiting test part
+# after about 15 minutes ("The job was not acquired by Runner ... capacity constraints")
+# and cancels it. This restarts only those parts, at most twice per build run.
+# A part that had a Mac and then failed or was stopped is never restarted here.
+on:
+  workflow_run:
+    workflows: ["Console app (Ad Hoc, Willy's iPhone and iPad)"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restart the parts that never got a Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          REPO: ${{ github.repository }}
+        run: |
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --jq '.jobs')
+          node -e '
+            const jobs = JSON.parse(process.argv[1]);
+            const noMac = jobs.filter((j) => j.name.startsWith("tests") && j.conclusion === "cancelled" && !j.runner_name);
+            const otherFail = jobs.filter((j) => ["failure", "timed_out"].includes(j.conclusion) || (j.conclusion === "cancelled" && j.runner_name));
+            console.log("Never got a Mac: " + (noMac.map((j) => j.name).join(", ") || "none"));
+            console.log("Failed or stopped on a Mac: " + (otherFail.map((j) => j.name).join(", ") || "none"));
+            require("fs").appendFileSync(process.env.GITHUB_ENV, "RESTART=" + (noMac.length && !otherFail.length ? "yes" : "no") + "\n");
+          ' "$jobs"
+          if [ "$RESTART" = yes ] || grep -q "RESTART=yes" "$GITHUB_ENV"; then
+            gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs" && echo "RESULT: restarted the test parts that never got a Mac (attempt $((ATTEMPT + 1)) of 3)."
+          else
+            echo "RESULT: nothing to restart."
+          fi
