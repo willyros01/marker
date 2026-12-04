@@ -240,3 +240,15 @@ test("No key is ever written to the helper's log or put in an answer", async () 
     }
   }
 });
+
+test("App launcher: seven apps with icons and addresses; one app or the whole row can be switched off", async () => {
+  const c = await import("../../worker/src/console.js");
+  const r = c.launcher();
+  assert.equal(r.show, true);
+  assert.deepEqual(r.apps.map((a) => a.name), ["Scorecard", "Marker", "FIDUNIO", "ATE", "Wire", "Split It", "Ledger"]);
+  for (const a of r.apps) { assert.match(a.icon, /^https:\/\/www\.cuberoot-systems\.com\/console\/launcher\/.+\.png$/); assert.ok(/^(https:|shortcuts:)/.test(a.open)); assert.equal(a.on, undefined); }
+  assert.equal(r.apps[1].open, "shortcuts://run-shortcut?name=Open%20Marker");
+  const one = c.launcher({ show: true, apps: [{ name: "A", icon: "i", open: "o", on: false }, { name: "B", icon: "i", open: "o" }] });
+  assert.deepEqual(one.apps.map((a) => a.name), ["B"]);
+  assert.deepEqual(c.launcher({ show: false, apps: [{ name: "B", icon: "i", open: "o" }] }), { show: false, apps: [] });
+});

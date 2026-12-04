@@ -418,3 +418,27 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
     month: { requests: total("requests"), errors: total("errors"), neurons: total("neurons"), scans: total("scans") },
   };
 }
+
+/* ---------- App launcher (Willy, 4 Dec 2026) ----------
+   The row of app icons at the top of the console. The app only draws it; what is
+   in it lives here, so an app can be added, removed, renamed or switched off
+   without rebuilding the console. show: false hides the whole row; on: false
+   hides one app. Icons are on the Cuberoot site (/console/launcher/).
+   The Marker and ATE open through Willy's Shortcuts ("Open Marker", "Open ATE"):
+   The Marker shows an error for links it does not know, and ATE has no web address. */
+const ICONS = "https://www.cuberoot-systems.com/console/launcher/";
+export const LAUNCHER = {
+  show: true,
+  apps: [
+    { name: "Scorecard", icon: ICONS + "scorecard.png", open: "https://www.cuberoot-systems.com/scorecard/open/", on: true },
+    { name: "Marker", icon: ICONS + "marker.png", open: "shortcuts://run-shortcut?name=Open%20Marker", on: true },
+    { name: "FIDUNIO", icon: ICONS + "fidunio.png", open: "https://www.cuberoot-systems.com/fidunio/open/", on: true },
+    { name: "ATE", icon: ICONS + "ate.png", open: "shortcuts://run-shortcut?name=Open%20ATE", on: true },
+    { name: "Wire", icon: ICONS + "wire.png", open: "https://willyros01.github.io/balita/", on: true },
+    { name: "Split It", icon: ICONS + "split-it.png", open: "https://willyros01.github.io/split/", on: true },
+    { name: "Ledger", icon: ICONS + "expense-ledger.png", open: "https://willyros01.github.io/expense-ledger/", on: true },
+  ],
+};
+export function launcher(list = LAUNCHER) {
+  return { show: list.show !== false, apps: list.show === false ? [] : list.apps.filter((a) => a.on !== false).map(({ name, icon, open }) => ({ name, icon, open })) };
+}

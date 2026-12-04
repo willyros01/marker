@@ -161,6 +161,7 @@ export default {
           try { return reply(await consoleFigures.cloudflare(env), 200, h); }
           catch (e) { if (e && e.code) return reply({ error: e.code === "NO_CF_ACCESS" ? "Cloudflare statistics are not set up yet" : "Cloudflare did not answer; pull down to try again" }, 200, h); throw e; }
         }
+        if (url.pathname === "/console/launcher") return reply(consoleFigures.launcher(), 200, h);
         if (url.pathname === "/console/cronjobs") {
           try { return reply(await cronJobs(fs, env), 200, h); }
           catch (e) {
