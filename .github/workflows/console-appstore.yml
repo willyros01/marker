@@ -11,9 +11,8 @@ on:
       - build/appstore/**
       - .github/workflows/console-appstore.yml
   workflow_dispatch:
-  schedule:
-    - cron: "23 13 * * *"   # about 8:23 am Toronto
-    - cron: "23 19 * * *"   # about 2:23 pm Toronto
+  # 4 Dec 2026: no timer here any more. The Marker's helper reads Apple's figures itself
+  # (worker/src/appstore.js); this run is only a fallback, started by hand.
 
 permissions:
   contents: read
