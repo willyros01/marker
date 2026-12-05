@@ -427,14 +427,15 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
    No changes to the apps themselves (Willy, 5 Dec 2026):
    - The Scorecard and FIDUNIO open through their invitation address with no
      invitation in it: devices already know it, and both apps then just open.
-   - The Marker and ATE are opened by their app ID ("app"); console 1.1.8+. */
+   - Every native app is opened by its app ID ("app"), its address (if any) as the
+     backup (console 1.1.9+). Web apps open by their address. */
 const ICONS = "https://www.cuberoot-systems.com/console/launcher/";
 export const LAUNCHER = {
   show: true,
   apps: [
-    { name: "Scorecard", icon: ICONS + "scorecard.png", open: "https://www.cuberoot-systems.com/scorecard/join/", on: true },
+    { name: "Scorecard", icon: ICONS + "scorecard.png", app: "io.github.willyros01.scorecard", open: "https://www.cuberoot-systems.com/scorecard/join/", on: true },
     { name: "Marker", icon: ICONS + "marker.png", app: "io.github.willyros01.marker", open: "", on: true },
-    { name: "FIDUNIO", icon: ICONS + "fidunio.png", open: "https://www.cuberoot-systems.com/fidunio/join/", on: true },
+    { name: "FIDUNIO", icon: ICONS + "fidunio.png", app: "io.github.willyros01.fidunio", open: "https://www.cuberoot-systems.com/fidunio/join/", on: true },
     { name: "ATE", icon: ICONS + "ate.png", app: "io.github.willyros01.clearpage", open: "", on: true },
     { name: "Wire", icon: ICONS + "wire.png", open: "https://willyros01.github.io/balita/", on: true },
     { name: "Split It", icon: ICONS + "split-it.png", open: "https://willyros01.github.io/split/", on: true },

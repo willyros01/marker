@@ -251,6 +251,8 @@ test("App launcher: seven apps with icons and addresses; one app or the whole ro
   assert.equal(r.apps[2].open, "https://www.cuberoot-systems.com/fidunio/join/");
   assert.equal(r.apps[1].app, "io.github.willyros01.marker");
   assert.equal(r.apps[3].app, "io.github.willyros01.clearpage");
+  assert.equal(r.apps[0].app, "io.github.willyros01.scorecard");
+  assert.equal(r.apps[2].app, "io.github.willyros01.fidunio");
   assert.equal(r.apps[4].app, undefined);
   const one = c.launcher({ show: true, apps: [{ name: "A", icon: "i", open: "o", on: false }, { name: "B", icon: "i", open: "o" }] });
   assert.deepEqual(one.apps.map((a) => a.name), ["B"]);
