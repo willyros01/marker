@@ -419,26 +419,28 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
   };
 }
 
-/* ---------- App launcher (Willy, 4 Dec 2026) ----------
+/* ---------- App launcher (Willy, 4-5 Dec 2026) ----------
    The row of app icons at the top of the console. The app only draws it; what is
    in it lives here, so an app can be added, removed, renamed or switched off
    without rebuilding the console. show: false hides the whole row; on: false
    hides one app. Icons are on the Cuberoot site (/console/launcher/).
-   The Marker and ATE open through Willy's Shortcuts ("Open Marker", "Open ATE"):
-   The Marker shows an error for links it does not know, and ATE has no web address. */
+   No changes to the apps themselves (Willy, 5 Dec 2026):
+   - The Scorecard and FIDUNIO open through their invitation address with no
+     invitation in it: devices already know it, and both apps then just open.
+   - The Marker and ATE are opened by their app ID ("app"); console 1.1.8+. */
 const ICONS = "https://www.cuberoot-systems.com/console/launcher/";
 export const LAUNCHER = {
   show: true,
   apps: [
-    { name: "Scorecard", icon: ICONS + "scorecard.png", open: "https://www.cuberoot-systems.com/scorecard/open/", on: true },
-    { name: "Marker", icon: ICONS + "marker.png", open: "shortcuts://run-shortcut?name=Open%20Marker", on: true },
-    { name: "FIDUNIO", icon: ICONS + "fidunio.png", open: "https://www.cuberoot-systems.com/fidunio/open/", on: true },
-    { name: "ATE", icon: ICONS + "ate.png", open: "shortcuts://run-shortcut?name=Open%20ATE", on: true },
+    { name: "Scorecard", icon: ICONS + "scorecard.png", open: "https://www.cuberoot-systems.com/scorecard/join/", on: true },
+    { name: "Marker", icon: ICONS + "marker.png", app: "io.github.willyros01.marker", open: "", on: true },
+    { name: "FIDUNIO", icon: ICONS + "fidunio.png", open: "https://www.cuberoot-systems.com/fidunio/join/", on: true },
+    { name: "ATE", icon: ICONS + "ate.png", app: "io.github.willyros01.clearpage", open: "", on: true },
     { name: "Wire", icon: ICONS + "wire.png", open: "https://willyros01.github.io/balita/", on: true },
     { name: "Split It", icon: ICONS + "split-it.png", open: "https://willyros01.github.io/split/", on: true },
     { name: "Ledger", icon: ICONS + "expense-ledger.png", open: "https://willyros01.github.io/expense-ledger/", on: true },
   ],
 };
 export function launcher(list = LAUNCHER) {
-  return { show: list.show !== false, apps: list.show === false ? [] : list.apps.filter((a) => a.on !== false).map(({ name, icon, open }) => ({ name, icon, open })) };
+  return { show: list.show !== false, apps: list.show === false ? [] : list.apps.filter((a) => a.on !== false).map(({ name, icon, open, app }) => (app ? { name, icon, open, app } : { name, icon, open })) };
 }
