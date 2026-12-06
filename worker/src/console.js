@@ -380,8 +380,8 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
   if (!env.CF_STATS_TOKEN || !env.CF_ACCOUNT) { const e = new Error("no Cloudflare key"); e.code = "NO_CF_ACCESS"; throw e; }
   const today = new Date(now).toISOString().slice(0, 10);
   const monthStart = today.slice(0, 8) + "01";
-  /* Asked as two separate questions (6 Dec 2026): asked together in one question,
-     Cloudflare returned the AI part empty with no error, so the Console showed 0 neurons. */
+  /* 6 Dec 2026: Cloudflare returns the AI part EMPTY, with no error, when it is asked for up to
+     2000 rows (the Console showed 0 neurons). A month has at most 31 days, so 100 rows is plenty. */
   const ask = async (part) => {
     const res = await fetchFn("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
       headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, "Content-Type": "application/json" },
@@ -393,7 +393,7 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
   };
   const [wPart, aiPart] = await Promise.all([
     ask("w: workersInvocationsAdaptive(limit:2000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50}dimensions{scriptName date}}"),
-    ask("ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}"),
+    ask("ai: aiInferenceAdaptiveGroups(limit:100,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}"),
   ]);
   const acc = { w: wPart.w, ai: aiPart.ai };
   const days = {};

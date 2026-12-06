@@ -197,7 +197,7 @@ function cfApi({ fail = false } = {}) {
     asked.push(JSON.parse(init.body));
     if (fail) return new Response(JSON.stringify({ errors: [{ message: "denied" }] }), { status: 403 });
     /* Like the real Cloudflare (6 Dec 2026): each part is answered only when asked, and the
-       AI part comes back empty, with no error, when both parts are asked in one question. */
+       AI part comes back empty, with no error, when asked for 2000 rows. */
     const q = JSON.parse(init.body).query, wantW = /workersInvocationsAdaptive/.test(q), wantAI = /aiInferenceAdaptiveGroups/.test(q);
     const acc = {};
     if (wantW) acc.w = [
@@ -205,7 +205,7 @@ function cfApi({ fail = false } = {}) {
         { dimensions: { scriptName: "wire-doorway", date: "2026-12-04" }, sum: { requests: 300, errors: 0 }, quantiles: { cpuTimeP50: 1112 } },
         { dimensions: { scriptName: "marker", date: "2026-12-03" }, sum: { requests: 2200, errors: 0 }, quantiles: { cpuTimeP50: 5000 } },
       ];
-    if (wantAI) acc.ai = wantW ? [] : [{ count: 3, sum: { totalNeurons: 1761.4 }, dimensions: { date: "2026-12-04" } }, { count: 8, sum: { totalNeurons: 4699.1 }, dimensions: { date: "2026-12-01" } }];
+    if (wantAI) acc.ai = /aiInferenceAdaptiveGroups\(limit:2000/.test(q) ? [] : [{ count: 3, sum: { totalNeurons: 1761.4 }, dimensions: { date: "2026-12-04" } }, { count: 8, sum: { totalNeurons: 4699.1 }, dimensions: { date: "2026-12-01" } }];
     return new Response(JSON.stringify({ data: { viewer: { accounts: [acc] } } }), { status: 200 });
   };
   return { fetchFn, asked };
