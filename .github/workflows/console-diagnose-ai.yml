@@ -1,0 +1,48 @@
+name: Console — read-only check of card scans and AI use
+
+# Willy, 6 Dec 2026: a card was scanned but the Console's Cloudflare card shows 0 scans and
+# 0 neurons. Prints only dates and counts (no keys, no golfer data). Changes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Keyless Google sign-in (The Marker's deploy identity)
+        id: auth
+        uses: google-github-actions/auth@v3.0.0
+        with:
+          workload_identity_provider: projects/811267714235/locations/global/workloadIdentityPools/scorecard-github/providers/marker-provider
+          service_account: marker-deployer@scorecard-f41b8.iam.gserviceaccount.com
+          token_format: access_token
+      - name: What the helper itself recorded (scans and AI spend, Dec 6 and 7 UTC)
+        env:
+          T: ${{ steps.auth.outputs.access_token }}
+        run: |
+          B="https://firestore.googleapis.com/v1/projects/scorecard-f41b8/databases/(default)/documents"
+          for d in 2026-12-06 2026-12-07; do
+            for k in scans ai; do
+              echo "--- markerLimits/$k-$d"
+              curl -sS -H "Authorization: Bearer $T" "$B/markerLimits/$k-$d" \
+                | jq -c '{updated: .updateTime, fields: (.fields // {} | with_entries(.value |= (.integerValue // .doubleValue // .stringValue)) | del(.uid))}'
+            done
+          done
+      - name: What Cloudflare reports (AI use and helper requests, this month)
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          A=$(curl -fsS -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id')
+          ask() { jq -n --arg q "$1" --arg a "$A" '{query:$q, variables:{a:$a, d:"2026-12-01"}}' \
+            | curl -sS -H "Authorization: Bearer $CF" -H "Content-Type: application/json" -d @- https://api.cloudflare.com/client/v4/graphql; }
+          echo "--- AI use by day (the Console's question)"
+          ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){ai: aiInferenceAdaptiveGroups(limit:100,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}' | jq -c '.data.viewer.accounts[0].ai, .errors'
+          echo "--- AI use by day and model (wider question)"
+          ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){ai: aiInferenceAdaptiveGroups(limit:100,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date modelId}}}}}' | jq -c '.data.viewer.accounts[0].ai, .errors'
+          echo "--- Helper requests by day (this works on the Console)"
+          ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){w: workersInvocationsAdaptive(limit:100,filter:{date_geq:$d,scriptName:"marker"}){sum{requests errors}dimensions{date}}}}}' | jq -c '.data.viewer.accounts[0].w, .errors'
