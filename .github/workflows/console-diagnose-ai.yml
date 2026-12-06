@@ -46,3 +46,10 @@ jobs:
           ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){ai: aiInferenceAdaptiveGroups(limit:100,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date modelId}}}}}' | jq -c '.data.viewer.accounts[0].ai, .errors'
           echo "--- Helper requests by day (this works on the Console)"
           ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){w: workersInvocationsAdaptive(limit:100,filter:{date_geq:$d,scriptName:"marker"}){sum{requests errors}dimensions{date}}}}}' | jq -c '.data.viewer.accounts[0].w, .errors'
+          echo "--- The helper's exact question (both parts together, as the Console asks)"
+          ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){
+            w: workersInvocationsAdaptive(limit:2000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50}dimensions{scriptName date}}
+            ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}' \
+            | jq -c '{ai: .data.viewer.accounts[0].ai, workerRows: (.data.viewer.accounts[0].w|length), errors: .errors}'
+          echo "--- How many Cloudflare accounts this key sees"
+          curl -fsS -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts | jq '.result|length'
