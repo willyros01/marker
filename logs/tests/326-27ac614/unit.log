@@ -1,0 +1,1209 @@
+
+> test
+> node --test test/unit/*.test.mjs
+
+TAP version 13
+# Subtest: Due only when yesterday is missing and the last try is over an hour old
+ok 1 - Due only when yesterday is missing and the last try is over an hour old
+  ---
+  duration_ms: 15.990953
+  type: 'test'
+  ...
+# Subtest: Days asked: yesterday and the 2 before, then missing days, 6 at most
+ok 2 - Days asked: yesterday and the 2 before, then missing days, 6 at most
+  ---
+  duration_ms: 3.787942
+  type: 'test'
+  ...
+# Subtest: The Apple sign-in pass is a valid ES256 signature with Willy's key id
+ok 3 - The Apple sign-in pass is a valid ES256 signature with Willy's key id
+  ---
+  duration_ms: 8.237183
+  type: 'test'
+  ...
+# Subtest: A due read saves yesterday's downloads per app and country, keeps old days, and stops till tomorrow
+ok 4 - A due read saves yesterday's downloads per app and country, keeps old days, and stops till tomorrow
+  ---
+  duration_ms: 37.235116
+  type: 'test'
+  ...
+# Subtest: Not ready yet: nothing for yesterday, one try an hour
+ok 5 - Not ready yet: nothing for yesterday, one try an hour
+  ---
+  duration_ms: 6.719543
+  type: 'test'
+  ...
+# Subtest: Apple refusing: no figures change, and the next try waits an hour, not 5 minutes
+ok 6 - Apple refusing: no figures change, and the next try waits an hour, not 5 minutes
+  ---
+  duration_ms: 6.468784
+  type: 'test'
+  ...
+# Subtest: After a refusal, a good answer saves the figures and clears the refusal note
+ok 7 - After a refusal, a good answer saves the figures and clears the refusal note
+  ---
+  duration_ms: 6.369569
+  type: 'test'
+  ...
+# Subtest: Without the Apple key the step does nothing
+ok 8 - Without the Apple key the step does nothing
+  ---
+  duration_ms: 0.20305
+  type: 'test'
+  ...
+# Subtest: The App Store note says when Apple was last checked and what it said
+ok 9 - The App Store note says when Apple was last checked and what it said
+  ---
+  duration_ms: 7.447521
+  type: 'test'
+  ...
+# Subtest: A try where Apple's day is not ready is noted, so the note can say so
+ok 10 - A try where Apple's day is not ready is noted, so the note can say so
+  ---
+  duration_ms: 3.743314
+  type: 'test'
+  ...
+# Subtest: K1 a member gets a code; the shared card holds only what a caddie needs
+ok 11 - K1 a member gets a code; the shared card holds only what a caddie needs
+  ---
+  duration_ms: 4.132257
+  type: 'test'
+  ...
+# Subtest: K2 only a signed-in member can ask for a code
+ok 12 - K2 only a signed-in member can ask for a code
+  ---
+  duration_ms: 0.627705
+  type: 'test'
+  ...
+# Subtest: K3 the caddie joins with the code (typed loosely), and scores reach the member
+ok 13 - K3 the caddie joins with the code (typed loosely), and scores reach the member
+  ---
+  duration_ms: 1.536782
+  type: 'test'
+  ...
+# Subtest: K4 one caddie per card; the same phone may join again
+ok 14 - K4 one caddie per card; the same phone may join again
+  ---
+  duration_ms: 0.909427
+  type: 'test'
+  ...
+# Subtest: K5 the member takes over: the code and the caddie's sends stop at once
+ok 15 - K5 the member takes over: the code and the caddie's sends stop at once
+  ---
+  duration_ms: 1.621595
+  type: 'test'
+  ...
+# Subtest: K6 after 12 hours the code and the sends stop
+ok 16 - K6 after 12 hours the code and the sends stop
+  ---
+  duration_ms: 0.730462
+  type: 'test'
+  ...
+# Subtest: K7 the caddie finishes: the card is handed back and closed
+ok 17 - K7 the caddie finishes: the card is handed back and closed
+  ---
+  duration_ms: 1.034363
+  type: 'test'
+  ...
+# Subtest: K8 a wrong code is refused, and a phone gets 20 tries a day
+ok 18 - K8 a wrong code is refused, and a phone gets 20 tries a day
+  ---
+  duration_ms: 1.482241
+  type: 'test'
+  ...
+# Subtest: K9 only the card's member can see or stop it
+ok 19 - K9 only the card's member can see or stop it
+  ---
+  duration_ms: 0.769614
+  type: 'test'
+  ...
+# Subtest: K10 a code that is already taken is not reused: another is made
+ok 20 - K10 a code that is already taken is not reused: another is made
+  ---
+  duration_ms: 1.162026
+  type: 'test'
+  ...
+# Subtest: K11 handing the card to a caddie mid-round: followers keep their code and see the caddie's scores; the game shows it once (1.1.0)
+ok 21 - K11 handing the card to a caddie mid-round: followers keep their code and see the caddie's scores; the game shows it once (1.1.0)
+  ---
+  duration_ms: 12.522922
+  type: 'test'
+  ...
+# Subtest: U1 playing order wraps from the starting hole
+ok 22 - U1 playing order wraps from the starting hole
+  ---
+  duration_ms: 1.676306
+  type: 'test'
+  ...
+# Subtest: U2 course handicap matches The Scorecard's formula
+ok 23 - U2 course handicap matches The Scorecard's formula
+  ---
+  duration_ms: 0.290524
+  type: 'test'
+  ...
+# Subtest: U3 strokes received follow stroke index, including plus handicaps
+ok 24 - U3 strokes received follow stroke index, including plus handicaps
+  ---
+  duration_ms: 0.172336
+  type: 'test'
+  ...
+# Subtest: U4 net double bogey caps the adjusted score; no index caps at par plus five
+ok 25 - U4 net double bogey caps the adjusted score; no index caps at par plus five
+  ---
+  duration_ms: 0.754736
+  type: 'test'
+  ...
+# Subtest: U5 a picked-up hole counts as its cap
+ok 26 - U5 a picked-up hole counts as its cap
+  ---
+  duration_ms: 0.244943
+  type: 'test'
+  ...
+# Subtest: U6 scores outside 1-20 are refused
+ok 27 - U6 scores outside 1-20 are refused
+  ---
+  duration_ms: 0.538183
+  type: 'test'
+  ...
+# Subtest: U7 a full card: totals, net and completeness
+ok 28 - U7 a full card: totals, net and completeness
+  ---
+  duration_ms: 2.474334
+  type: 'test'
+  ...
+# Subtest: U8 posting rules: members, 18 holes, rated tee, every hole
+ok 29 - U8 posting rules: members, 18 holes, rated tee, every hole
+  ---
+  duration_ms: 0.523297
+  type: 'test'
+  ...
+# Subtest: U9 the round posted is The Scorecard's own shape, with the card and holes attached
+ok 30 - U9 the round posted is The Scorecard's own shape, with the card and holes attached
+  ---
+  duration_ms: 1.244031
+  type: 'test'
+  ...
+# Subtest: U10 the game is attached only to rounds in the game's group
+ok 31 - U10 the game is attached only to rounds in the game's group
+  ---
+  duration_ms: 0.611063
+  type: 'test'
+  ...
+# Subtest: U11 what is dropped off for posting carries members and scores only, never guests
+ok 32 - U11 what is dropped off for posting carries members and scores only, never guests
+  ---
+  duration_ms: 2.868807
+  type: 'test'
+  ...
+# Subtest: U12 the shared text lists every player and every hole
+ok 33 - U12 the shared text lists every player and every hole
+  ---
+  duration_ms: 0.522276
+  type: 'test'
+  ...
+# Subtest: U13 only cards that were never posted, and are not being checked, may be deleted
+ok 34 - U13 only cards that were never posted, and are not being checked, may be deleted
+  ---
+  duration_ms: 0.156832
+  type: 'test'
+  ...
+# Subtest: U14 deleting a kept card removes it from the phone and from the waiting list
+ok 35 - U14 deleting a kept card removes it from the phone and from the waiting list
+  ---
+  duration_ms: 0.980458
+  type: 'test'
+  ...
+# Subtest: U15 saved courses: a searched course replaces same-name copies; a course can be deleted from the device
+ok 36 - U15 saved courses: a searched course replaces same-name copies; a course can be deleted from the device
+  ---
+  duration_ms: 0.501265
+  type: 'test'
+  ...
+# Subtest: U16 a re-posted card replaces the old copy on the phone, only once it is posted
+ok 37 - U16 a re-posted card replaces the old copy on the phone, only once it is posted
+  ---
+  duration_ms: 0.365802
+  type: 'test'
+  ...
+# Subtest: U17 a posted card can be removed from the phone only; an unposted one cannot this way
+ok 38 - U17 a posted card can be removed from the phone only; an unposted one cannot this way
+  ---
+  duration_ms: 0.415265
+  type: 'test'
+  ...
+# Subtest: U30 the game leaderboard: live in gross with ties, golfers not started last; final in gross and net (1.1.0)
+ok 39 - U30 the game leaderboard: live in gross with ties, golfers not started last; final in gross and net (1.1.0)
+  ---
+  duration_ms: 11.120595
+  type: 'test'
+  ...
+# Subtest: U31 a golfer who joined on the 3rd hole: missed holes need no score; 14+ holes posts, fewer is shared only (5 Nov 2026)
+ok 40 - U31 a golfer who joined on the 3rd hole: missed holes need no score; 14+ holes posts, fewer is shared only (5 Nov 2026)
+  ---
+  duration_ms: 0.593136
+  type: 'test'
+  ...
+# Subtest: 1.2.0: a posted card's missed holes become 'not played' again when it is opened to correct or re-post
+ok 41 - 1.2.0: a posted card's missed holes become 'not played' again when it is opened to correct or re-post
+  ---
+  duration_ms: 0.171236
+  type: 'test'
+  ...
+# Subtest: 1.2.0: the hole screen shortens Golf Club and Golf Course to G. C.
+ok 42 - 1.2.0: the hole screen shortens Golf Club and Golf Course to G. C.
+  ---
+  duration_ms: 0.261909
+  type: 'test'
+  ...
+# Subtest: K1 the true sums of the club's card (the test data itself is right)
+ok 43 - K1 the true sums of the club's card (the test data itself is right)
+  ---
+  duration_ms: 1.081654
+  type: 'test'
+  ...
+# Subtest: K2 two pictures, nine by nine, make one verified card with every tee
+ok 44 - K2 two pictures, nine by nine, make one verified card with every tee
+  ---
+  duration_ms: 3.640799
+  type: 'test'
+  ...
+# Subtest: K3 one nine only is not verified, and says what is missing
+ok 45 - K3 one nine only is not verified, and says what is missing
+  ---
+  duration_ms: 0.422884
+  type: 'test'
+  ...
+# Subtest: K4 every tee must be complete, not only the one played
+ok 46 - K4 every tee must be complete, not only the one played
+  ---
+  duration_ms: 0.418342
+  type: 'test'
+  ...
+# Subtest: K5 pars, handicap numbers, totals and ratings are all checked
+ok 47 - K5 pars, handicap numbers, totals and ratings are all checked
+  ---
+  duration_ms: 2.053425
+  type: 'test'
+  ...
+# Subtest: K6 a retaken picture replaces the holes it shows
+ok 48 - K6 a retaken picture replaces the holes it shows
+  ---
+  duration_ms: 0.383892
+  type: 'test'
+  ...
+# Subtest: K7 a misprinted nine total is accepted only when the card's 18-hole total proves it
+ok 49 - K7 a misprinted nine total is accepted only when the card's 18-hole total proves it
+  ---
+  duration_ms: 0.396891
+  type: 'test'
+  ...
+# Subtest: K8 one picture of the whole card is enough when everything is read
+ok 50 - K8 one picture of the whole card is enough when everything is read
+  ---
+  duration_ms: 0.25632
+  type: 'test'
+  ...
+# Subtest: CL1 first run: unused golfers are only noted, nothing deleted
+ok 51 - CL1 first run: unused golfers are only noted, nothing deleted
+  ---
+  duration_ms: 11.140252
+  type: 'test'
+  ...
+# Subtest: CL2 after 7 days: deleted with name claim, directory entry and block; nothing else touched
+ok 52 - CL2 after 7 days: deleted with name claim, directory entry and block; nothing else touched
+  ---
+  duration_ms: 2.656533
+  type: 'test'
+  ...
+# Subtest: CL3 used again during the wait: dropped from the list, never deleted
+ok 53 - CL3 used again during the wait: dropped from the list, never deleted
+  ---
+  duration_ms: 1.279924
+  type: 'test'
+  ...
+# Subtest: CL4 changed between read and delete: that golfer kept, the others go ahead
+ok 54 - CL4 changed between read and delete: that golfer kept, the others go ahead
+  ---
+  duration_ms: 2.106057
+  type: 'test'
+  ...
+# Subtest: CL5 at most `max` deletions per run; the rest wait for the next run
+ok 55 - CL5 at most `max` deletions per run; the rest wait for the next run
+  ---
+  duration_ms: 0.736671
+  type: 'test'
+  ...
+# Subtest: CL6 a read that fails stops the run: nothing deleted, no record written
+ok 56 - CL6 a read that fails stops the run: nothing deleted, no record written
+  ---
+  duration_ms: 0.889846
+  type: 'test'
+  ...
+# Subtest: CL7 status: healthy under 48 hours, not before the first run or after 48 hours, no names
+ok 57 - CL7 status: healthy under 48 hours, not before the first run or after 48 hours, no names
+  ---
+  duration_ms: 0.801185
+  type: 'test'
+  ...
+# Subtest: CL8 deleted account, no rounds: noted, then after 7 days deleted with its roster entry, name claim and directory entry in one commit
+ok 58 - CL8 deleted account, no rounds: noted, then after 7 days deleted with its roster entry, name claim and directory entry in one commit
+  ---
+  duration_ms: 1.361554
+  type: 'test'
+  ...
+# Subtest: CL9 deleted account WITH rounds: noted but kept on the roster, as before
+ok 59 - CL9 deleted account WITH rounds: noted but kept on the roster, as before
+  ---
+  duration_ms: 0.950328
+  type: 'test'
+  ...
+# Subtest: CL10 a request naming somebody else's golfer notes nothing: that golfer was not changed by the deletion
+ok 60 - CL10 a request naming somebody else's golfer notes nothing: that golfer was not changed by the deletion
+  ---
+  duration_ms: 0.833305
+  type: 'test'
+  ...
+# Subtest: CL11 a noted golfer linked again or given a round during the wait is never deleted
+ok 61 - CL11 a noted golfer linked again or given a round during the wait is never deleted
+  ---
+  duration_ms: 1.684365
+  type: 'test'
+  ...
+# Subtest: CL12 no deletion requests: one read, nothing written; a noted golfer already gone is dropped from the list
+ok 62 - CL12 no deletion requests: one read, nothing written; a noted golfer already gone is dropped from the list
+  ---
+  duration_ms: 0.765642
+  type: 'test'
+  ...
+# Subtest: Toronto days: today, yesterday and the 1st start at Toronto midnight
+ok 63 - Toronto days: today, yesterday and the 1st start at Toronto midnight
+  ---
+  duration_ms: 2.744936
+  type: 'test'
+  ...
+# Subtest: Only the active app owner gets in; guests and other members are refused
+ok 64 - Only the active app owner gets in; guests and other members are refused
+  ---
+  duration_ms: 0.912918
+  type: 'test'
+  ...
+# Subtest: People: Public group count, golfer names first, hidden groups left out, newest first
+ok 65 - People: Public group count, golfer names first, hidden groups left out, newest first
+  ---
+  duration_ms: 2.740669
+  type: 'test'
+  ...
+# Subtest: Downloads: today, yesterday and all time per app, from the same public counts as the email
+ok 66 - Downloads: today, yesterday and all time per app, from the same public counts as the email
+  ---
+  duration_ms: 35.839297
+  type: 'test'
+  ...
+# Subtest: Downloads: a bad answer is an error, never a made-up number
+ok 67 - Downloads: a bad answer is an error, never a made-up number
+  ---
+  duration_ms: 8.353314
+  type: 'test'
+  ...
+# Subtest: Projects: only active ones, sorted by name
+ok 68 - Projects: only active ones, sorted by name
+  ---
+  duration_ms: 0.756163
+  type: 'test'
+  ...
+# Subtest: Cloud: today so far, yesterday, the month and each day, counted as the email counts
+ok 69 - Cloud: today so far, yesterday, the month and each day, counted as the email counts
+  ---
+  duration_ms: 18.82111
+  type: 'test'
+  ...
+# Subtest: Cloud: a period Google sends from before our start is left out (Nov 30 in December, yesterday in today)
+ok 70 - Cloud: a period Google sends from before our start is left out (Nov 30 in December, yesterday in today)
+  ---
+  duration_ms: 6.987832
+  type: 'test'
+  ...
+# Subtest: Cloud on the 1st of the month: only today, no empty month query
+ok 71 - Cloud on the 1st of the month: only today, no empty month query
+  ---
+  duration_ms: 7.295458
+  type: 'test'
+  ...
+# Subtest: Cloud: no usage access (setup script not run) is reported, not hidden
+ok 72 - Cloud: no usage access (setup script not run) is reported, not hidden
+  ---
+  duration_ms: 9.960766
+  type: 'test'
+  ...
+# Subtest: App Store: nothing saved yet says so plainly
+ok 73 - App Store: nothing saved yet says so plainly
+  ---
+  duration_ms: 0.364509
+  type: 'test'
+  ...
+# Subtest: App Store: per app the last 30 days, 7/30/365-day totals and countries; apps without downloads still listed
+ok 74 - App Store: per app the last 30 days, 7/30/365-day totals and countries; apps without downloads still listed
+  ---
+  duration_ms: 1.100777
+  type: 'test'
+  ...
+# Subtest: Cloudflare: today per helper, the month day by day, Cloudflare's own (UTC) day
+ok 75 - Cloudflare: today per helper, the month day by day, Cloudflare's own (UTC) day
+  ---
+  duration_ms: 1.156633
+  type: 'test'
+  ...
+# Subtest: Cloudflare: no key, or a refusal, is a plain error; the key never appears in any answer
+ok 76 - Cloudflare: no key, or a refusal, is a plain error; the key never appears in any answer
+  ---
+  duration_ms: 0.591579
+  type: 'test'
+  ...
+# Subtest: No key is ever written to the helper's log or put in an answer
+ok 77 - No key is ever written to the helper's log or put in an answer
+  ---
+  duration_ms: 3.138373
+  type: 'test'
+  ...
+# Subtest: App launcher: seven apps with icons and addresses; one app or the whole row can be switched off
+ok 78 - App launcher: seven apps with icons and addresses; one app or the whole row can be switched off
+  ---
+  duration_ms: 0.486682
+  type: 'test'
+  ...
+# Subtest: C1 the scorer corrects a score: round, index, directory and card change together, with a record
+ok 79 - C1 the scorer corrects a score: round, index, directory and card change together, with a record
+  ---
+  duration_ms: 15.790834
+  type: 'test'
+  ...
+# Subtest: C2 after 24 hours the scorer may not; an admin may, at any time; another member never
+ok 80 - C2 after 24 hours the scorer may not; an admin may, at any time; another member never
+  ---
+  duration_ms: 5.397463
+  type: 'test'
+  ...
+# Subtest: C3 refused when The Scorecard changed or deleted the round since posting; nothing written
+ok 81 - C3 refused when The Scorecard changed or deleted the round since posting; nothing written
+  ---
+  duration_ms: 1.521126
+  type: 'test'
+  ...
+# Subtest: C4 bad scores are refused; the same scores change nothing; a second correction builds on the first
+ok 82 - C4 bad scores are refused; the same scores change nothing; a second correction builds on the first
+  ---
+  duration_ms: 3.741273
+  type: 'test'
+  ...
+# Subtest: C5 a golfer changed at the same moment: the whole correction is refused, nothing half-written
+ok 83 - C5 a golfer changed at the same moment: the whole correction is refused, nothing half-written
+  ---
+  duration_ms: 1.743287
+  type: 'test'
+  ...
+# Subtest: C6 the card for correction carries each golfer's frozen handicap
+ok 84 - C6 the card for correction carries each golfer's frozen handicap
+  ---
+  duration_ms: 1.30458
+  type: 'test'
+  ...
+# Subtest: C7 deleted rounds: not correctable, editable with only the golfers whose rounds are gone, full names
+ok 85 - C7 deleted rounds: not correctable, editable with only the golfers whose rounds are gone, full names
+  ---
+  duration_ms: 1.929131
+  type: 'test'
+  ...
+# Subtest: C8 re-post: posted as a new card, the old card marked in the same commit, then gone from the list
+ok 86 - C8 re-post: posted as a new card, the old card marked in the same commit, then gone from the list
+  ---
+  duration_ms: 2.651058
+  type: 'test'
+  ...
+# Subtest: C12 the scorer may re-post for 24 hours after posting; an owner or admin at any time
+ok 87 - C12 the scorer may re-post for 24 hours after posting; an owner or admin at any time
+  ---
+  duration_ms: 2.192846
+  type: 'test'
+  ...
+# Subtest: C9 re-post refused when a golfer's old round is still there (never counted twice), or already re-posted
+ok 88 - C9 re-post refused when a golfer's old round is still there (never counted twice), or already re-posted
+  ---
+  duration_ms: 2.195627
+  type: 'test'
+  ...
+# Subtest: C10 hide: only the scorer or an admin; nothing in The Scorecard changes
+ok 89 - C10 hide: only the scorer or an admin; nothing in The Scorecard changes
+  ---
+  duration_ms: 2.571603
+  type: 'test'
+  ...
+# Subtest: C11 a member who is not the scorer nor an admin cannot re-post somebody else's card
+ok 90 - C11 a member who is not the scorer nor an admin cannot re-post somebody else's card
+  ---
+  duration_ms: 1.033852
+  type: 'test'
+  ...
+# Subtest: D1 deleting a card's rounds: rounds gone, windows rebuilt from the remaining rounds, one commit; the card becomes editable
+ok 91 - D1 deleting a card's rounds: rounds gone, windows rebuilt from the remaining rounds, one commit; the card becomes editable
+  ---
+  duration_ms: 7.06166
+  type: 'test'
+  ...
+# Subtest: D2 delete rights: the scorer for 24 hours, an owner or admin at any time, another member never
+ok 92 - D2 delete rights: the scorer for 24 hours, an owner or admin at any time, another member never
+  ---
+  duration_ms: 1.343099
+  type: 'test'
+  ...
+# Subtest: D3 a round or golfer changed at the same moment: nothing is deleted
+ok 93 - D3 a round or golfer changed at the same moment: nothing is deleted
+  ---
+  duration_ms: 1.659002
+  type: 'test'
+  ...
+# Subtest: D4 a card with deleted rounds can be deleted for good: off the lists, never re-posted, nothing else changes
+ok 94 - D4 a card with deleted rounds can be deleted for good: off the lists, never re-posted, nothing else changes
+  ---
+  duration_ms: 3.98829
+  type: 'test'
+  ...
+# Subtest: C20 Your cards for the app owner with 40 posted cards of four golfers: a handful of database calls, far under Cloudflare's 50 (5 Nov 2026)
+ok 95 - C20 Your cards for the app owner with 40 posted cards of four golfers: a handful of database calls, far under Cloudflare's 50 (5 Nov 2026)
+  ---
+  duration_ms: 5.736275
+  type: 'test'
+  ...
+# Subtest: L1 a card with a late golfer can be corrected; the missed holes stay at net par whatever the phone sends
+ok 96 - L1 a card with a late golfer can be corrected; the missed holes stay at net par whatever the phone sends
+  ---
+  duration_ms: 4.309698
+  type: 'test'
+  ...
+# Subtest: L2 nothing changed on a late golfer's card: unchanged, not refused
+ok 97 - L2 nothing changed on a late golfer's card: unchanged, not refused
+  ---
+  duration_ms: 0.927894
+  type: 'test'
+  ...
+# Subtest: L3 a late golfer's card re-posted by The Marker 1.1.0 (missed holes empty, not marked): posted, at net par
+ok 98 - L3 a late golfer's card re-posted by The Marker 1.1.0 (missed holes empty, not marked): posted, at net par
+  ---
+  duration_ms: 1.685668
+  type: 'test'
+  ...
+# Subtest: L4 a re-post with other empty holes is still refused (only exactly the missed holes are taken)
+ok 99 - L4 a re-post with other empty holes is still refused (only exactly the missed holes are taken)
+  ---
+  duration_ms: 0.83073
+  type: 'test'
+  ...
+# Subtest: Each job: passed or failed in plain words, last run, seconds; failures first; no addresses
+ok 100 - Each job: passed or failed in plain words, last run, seconds; failures first; no addresses
+  ---
+  duration_ms: 51.848342
+  type: 'test'
+  ...
+# Subtest: Read at most once every 20 minutes: the saved copy is used in between
+ok 101 - Read at most once every 20 minutes: the saved copy is used in between
+  ---
+  duration_ms: 1.859316
+  type: 'test'
+  ...
+# Subtest: Never more than 80 reads in a Toronto day (cron-job.org allows 100)
+ok 102 - Never more than 80 reads in a Toronto day (cron-job.org allows 100)
+  ---
+  duration_ms: 1.486545
+  type: 'test'
+  ...
+# Subtest: cron-job.org down: the last list is shown with a plain note; no list at all: a plain error
+ok 103 - cron-job.org down: the last list is shown with a plain note; no list at all: a plain error
+  ---
+  duration_ms: 1.961558
+  type: 'test'
+  ...
+# Subtest: F1 a member scoring the card gets a follow code; followers see the card, without ids
+ok 104 - F1 a member scoring the card gets a follow code; followers see the card, without ids
+  ---
+  duration_ms: 3.716237
+  type: 'test'
+  ...
+# Subtest: F2 the member's scores reach followers; finishing marks the card finished
+ok 105 - F2 the member's scores reach followers; finishing marks the card finished
+  ---
+  duration_ms: 1.302035
+  type: 'test'
+  ...
+# Subtest: F3 only the card's member can send scores, and only a signed-in member can ask for a code
+ok 106 - F3 only the card's member can send scores, and only a signed-in member can ask for a code
+  ---
+  duration_ms: 0.889013
+  type: 'test'
+  ...
+# Subtest: F4 a card a caddie is scoring: the follow code joins it, followers see the caddie's scores, the member cannot overwrite them
+ok 107 - F4 a card a caddie is scoring: the follow code joins it, followers see the caddie's scores, the member cannot overwrite them
+  ---
+  duration_ms: 2.581941
+  type: 'test'
+  ...
+# Subtest: F5 after 12 hours the follow code stops; about 10 wrong codes in an hour make the device wait
+ok 108 - F5 after 12 hours the follow code stops; about 10 wrong codes in an hour make the device wait
+  ---
+  duration_ms: 1.780359
+  type: 'test'
+  ...
+# Subtest: F6 a caddie code is not a follow code, and a follow code is not a caddie code
+ok 109 - F6 a caddie code is not a follow code, and a follow code is not a caddie code
+  ---
+  duration_ms: 0.774488
+  type: 'test'
+  ...
+# Subtest: F7 posting ends following: followers see the card as posted (Willy, 30 Oct 2026)
+ok 110 - F7 posting ends following: followers see the card as posted (Willy, 30 Oct 2026)
+  ---
+  duration_ms: 1.464229
+  type: 'test'
+  ...
+# Subtest: G1 one code per game: every scorer who asks gets the same six digits, and both cards are on it
+ok 111 - G1 one code per game: every scorer who asks gets the same six digits, and both cards are on it
+  ---
+  duration_ms: 9.467084
+  type: 'test'
+  ...
+# Subtest: G2 a game card made live on its own (tee-off) is on the leaderboard; scores arrive live; finished when every card is
+ok 112 - G2 a game card made live on its own (tee-off) is on the leaderboard; scores arrive live; finished when every card is
+  ---
+  duration_ms: 2.202842
+  type: 'test'
+  ...
+# Subtest: G3 a caddie's card in a game is on the leaderboard with the caddie's scores
+ok 113 - G3 a caddie's card in a game is on the leaderboard with the caddie's scores
+  ---
+  duration_ms: 1.20594
+  type: 'test'
+  ...
+# Subtest: G4 not part of a game: no game code, and nothing tagged; a game of another day or group does not count
+ok 114 - G4 not part of a game: no game code, and nothing tagged; a game of another day or group does not count
+  ---
+  duration_ms: 0.648363
+  type: 'test'
+  ...
+# Subtest: G5 the game code stops after 12 hours; the next day's play gets a new code
+ok 115 - G5 the game code stops after 12 hours; the next day's play gets a new code
+  ---
+  duration_ms: 1.017968
+  type: 'test'
+  ...
+# Subtest: G6 a card made live before it was tagged gets its game when the scorer asks for the game code
+ok 116 - G6 a card made live before it was tagged gets its game when the scorer asks for the game code
+  ---
+  duration_ms: 0.883998
+  type: 'test'
+  ...
+# Subtest: G7 one card never shows twice on the leaderboard, even with two live copies
+ok 117 - G7 one card never shows twice on the leaderboard, even with two live copies
+  ---
+  duration_ms: 1.315643
+  type: 'test'
+  ...
+# Subtest: GS1 a scorer starts a real Scorecard game from The Marker; another joins with the code; followers use it too
+ok 118 - GS1 a scorer starts a real Scorecard game from The Marker; another joins with the code; followers use it too
+  ---
+  duration_ms: 3.858847
+  type: 'test'
+  ...
+# Subtest: GS2 a course The Scorecard does not have yet is added in the same commit; nothing is written when refused
+ok 119 - GS2 a course The Scorecard does not have yet is added in the same commit; nothing is written when refused
+  ---
+  duration_ms: 0.7339
+  type: 'test'
+  ...
+# Subtest: GS3 joining: a card code is not a game code; a member of another group is told plainly; a stopped code refuses
+ok 120 - GS3 joining: a card code is not a game code; a member of another group is told plainly; a stopped code refuses
+  ---
+  duration_ms: 0.701796
+  type: 'test'
+  ...
+# Subtest: GS4 a game code made before 5 Nov (name only, no game id) still joins: the game is read from its key
+ok 121 - GS4 a game code made before 5 Nov (name only, no game id) still joins: the game is read from its key
+  ---
+  duration_ms: 0.481643
+  type: 'test'
+  ...
+# Subtest: GS5 a golfer added after tee-off reaches the followers; the golfers already on the card cannot be changed that way
+ok 122 - GS5 a golfer added after tee-off reaches the followers; the golfers already on the card cannot be changed that way
+  ---
+  duration_ms: 0.900924
+  type: 'test'
+  ...
+# Subtest: H1 a posted round keeps each hole's par and stroke index, hole 1 to 18, even when the round starts on 10
+ok 123 - H1 a posted round keeps each hole's par and stroke index, hole 1 to 18, even when the round starts on 10
+  ---
+  duration_ms: 14.346673
+  type: 'test'
+  ...
+# Subtest: H2 a later change to the course list does not change what the round shows
+ok 124 - H2 a later change to the course list does not change what the round shows
+  ---
+  duration_ms: 1.614987
+  type: 'test'
+  ...
+# Subtest: H3 a correction keeps the pars and stroke indexes as played
+ok 125 - H3 a correction keeps the pars and stroke indexes as played
+  ---
+  duration_ms: 3.719999
+  type: 'test'
+  ...
+# Subtest: H4 a tee without 18 holes gives no pars at all (never par 4 made up)
+ok 126 - H4 a tee without 18 holes gives no pars at all (never par 4 made up)
+  ---
+  duration_ms: 0.214703
+  type: 'test'
+  ...
+# Subtest: H5 the fill-in: dry writes nothing; go adds the two fields from the card's frozen tee, and nothing else
+ok 127 - H5 the fill-in: dry writes nothing; go adds the two fields from the card's frozen tee, and nothing else
+  ---
+  duration_ms: 2.270119
+  type: 'test'
+  ...
+# Subtest: H6 the fill-in skips a deleted round and a card without a frozen tee, and reports them
+ok 128 - H6 the fill-in skips a deleted round and a card without a frozen tee, and reports them
+  ---
+  duration_ms: 2.089248
+  type: 'test'
+  ...
+# Subtest: L1 a red row with men's and ladies' ratings becomes two tees with the same yards
+ok 129 - L1 a red row with men's and ladies' ratings becomes two tees with the same yards
+  ---
+  duration_ms: 2.875495
+  type: 'test'
+  ...
+# Subtest: L2 one picture of the whole Lakeview card is verified, with four tees
+ok 130 - L2 one picture of the whole Lakeview card is verified, with four tees
+  ---
+  duration_ms: 1.677393
+  type: 'test'
+  ...
+# Subtest: L3 two pictures: the split red row is completed by a plain red row, in either order
+ok 131 - L3 two pictures: the split red row is completed by a plain red row, in either order
+  ---
+  duration_ms: 4.375838
+  type: 'test'
+  ...
+# Subtest: LC1 before 30 days nothing is deleted
+ok 132 - LC1 before 30 days nothing is deleted
+  ---
+  duration_ms: 11.133759
+  type: 'test'
+  ...
+# Subtest: LC2 after 30 days: old cards and their own codes go; young, undated and other documents stay
+ok 133 - LC2 after 30 days: old cards and their own codes go; young, undated and other documents stay
+  ---
+  duration_ms: 0.838434
+  type: 'test'
+  ...
+# Subtest: LC3 a card changed since it was read is kept for the next run, the others still go
+ok 134 - LC3 a card changed since it was read is kept for the next run, the others still go
+  ---
+  duration_ms: 0.930754
+  type: 'test'
+  ...
+# Subtest: LC4 a code that points at another card is never deleted with this one
+ok 135 - LC4 a code that points at another card is never deleted with this one
+  ---
+  duration_ms: 0.572388
+  type: 'test'
+  ...
+# Subtest: LC5 at most `max` cards a run; the rest wait for the next day
+ok 136 - LC5 at most `max` cards a run; the rest wait for the next day
+  ---
+  duration_ms: 0.468587
+  type: 'test'
+  ...
+# Subtest: LC6 a game's follow code and its pointer go 30 days after the code stopped; a recent one stays (1.1.0)
+ok 137 - LC6 a game's follow code and its pointer go 30 days after the code stopped; a recent one stays (1.1.0)
+  ---
+  duration_ms: 1.796745
+  type: 'test'
+  ...
+# Subtest: O1 the app owner corrects a card of a group he did not create, a month later; recorded as appOwner
+ok 138 - O1 the app owner corrects a card of a group he did not create, a month later; recorded as appOwner
+  ---
+  duration_ms: 16.004512
+  type: 'test'
+  ...
+# Subtest: O2 without an active appOwners record, nothing extra is allowed
+ok 139 - O2 without an active appOwners record, nothing extra is allowed
+  ---
+  duration_ms: 3.840122
+  type: 'test'
+  ...
+# Subtest: O3 the owner of another group still cannot touch this card
+ok 140 - O3 the owner of another group still cannot touch this card
+  ---
+  duration_ms: 1.330692
+  type: 'test'
+  ...
+# Subtest: O4 the app owner may also delete the card's rounds; the record says appOwner
+ok 141 - O4 the app owner may also delete the card's rounds; the record says appOwner
+  ---
+  duration_ms: 1.613639
+  type: 'test'
+  ...
+# Subtest: O5 a group admin is still recorded as admin, not appOwner
+ok 142 - O5 a group admin is still recorded as admin, not appOwner
+  ---
+  duration_ms: 1.906408
+  type: 'test'
+  ...
+# Subtest: SL1 the link leads straight to the join page, with Firebase's own values
+ok 143 - SL1 the link leads straight to the join page, with Firebase's own values
+  ---
+  duration_ms: 1.173754
+  type: 'test'
+  ...
+# Subtest: SL1b since Google's change (16 Nov) Firebase's link is already the join page: accepted as it is
+ok 144 - SL1b since Google's change (16 Nov) Firebase's link is already the join page: accepted as it is
+  ---
+  duration_ms: 0.225531
+  type: 'test'
+  ...
+# Subtest: SL2 an approval email: Firebase asked for the link, Gmail sent our wording
+ok 145 - SL2 an approval email: Firebase asked for the link, Gmail sent our wording
+  ---
+  duration_ms: 38.274974
+  type: 'test'
+  ...
+# Subtest: SL3 Forgot password is titled as a password change, never Sign in
+ok 146 - SL3 Forgot password is titled as a password change, never Sign in
+  ---
+  duration_ms: 2.761891
+  type: 'test'
+  ...
+# Subtest: SL4 only links to the Cuberoot join page; only real-looking addresses
+ok 147 - SL4 only links to the Cuberoot join page; only real-looking addresses
+  ---
+  duration_ms: 0.745054
+  type: 'test'
+  ...
+# Subtest: SL5 at most 3 emails an hour to one address; counted before Gmail sends
+ok 148 - SL5 at most 3 emails an hour to one address; counted before Gmail sends
+  ---
+  duration_ms: 14.927577
+  type: 'test'
+  ...
+# Subtest: SL6 the day's total is capped for everyone together
+ok 149 - SL6 the day's total is capped for everyone together
+  ---
+  duration_ms: 9.094771
+  type: 'test'
+  ...
+# Subtest: SL7 no Gmail account set up, or Gmail refuses the password: an error, so the app falls back
+ok 150 - SL7 no Gmail account set up, or Gmail refuses the password: an error, so the app falls back
+  ---
+  duration_ms: 3.69737
+  type: 'test'
+  ...
+# Subtest: SL8 the message: no header can be smuggled in; a line starting with a dot is safe
+ok 151 - SL8 the message: no header can be smuggled in; a line starting with a dot is safe
+  ---
+  duration_ms: 3.385811
+  type: 'test'
+  ...
+# Subtest: The start page shows one button to the profile
+ok 152 - The start page shows one button to the profile
+  ---
+  duration_ms: 25.363233
+  type: 'test'
+  ...
+# Subtest: The profile is an Apple Profile Service that sends the ID back to this helper
+ok 153 - The profile is an Apple Profile Service that sends the ID back to this helper
+  ---
+  duration_ms: 26.999265
+  type: 'test'
+  ...
+# Subtest: A new-style iPhone ID sent by iOS opens the show page with that ID (301, as Apple needs)
+ok 154 - A new-style iPhone ID sent by iOS opens the show page with that ID (301, as Apple needs)
+  ---
+  duration_ms: 256.523183
+  type: 'test'
+  ...
+# Subtest: An older 40-character iPad ID is read too
+ok 155 - An older 40-character iPad ID is read too
+  ---
+  duration_ms: 0.886013
+  type: 'test'
+  ...
+# Subtest: Anything that is not a device ID is refused and nothing odd reaches the page
+ok 156 - Anything that is not a device ID is refused and nothing odd reaches the page
+  ---
+  duration_ms: 1.154375
+  type: 'test'
+  ...
+# Subtest: Other addresses are left to the rest of the helper
+ok 157 - Other addresses are left to the rest of the helper
+  ---
+  duration_ms: 0.181997
+  type: 'test'
+  ...
+# usage note failed (nothing lost but the count): Firestore 503: down
+# Subtest: Toronto day: 1 Dec 2026 at 3 am UTC is still 30 Nov in Toronto
+ok 158 - Toronto day: 1 Dec 2026 at 3 am UTC is still 30 Nov in Toronto
+  ---
+  duration_ms: 1.209429
+  type: 'test'
+  ...
+# Subtest: One round setup per person per day, guest or signed in
+ok 159 - One round setup per person per day, guest or signed in
+  ---
+  duration_ms: 1.672418
+  type: 'test'
+  ...
+# Subtest: Signed in: a second round only 3+ hours after the first, never a third; guests stay at one
+ok 160 - Signed in: a second round only 3+ hours after the first, never a third; guests stay at one
+  ---
+  duration_ms: 1.015278
+  type: 'test'
+  ...
+# Subtest: A failed note never throws (the app's call must not suffer)
+ok 161 - A failed note never throws (the app's call must not suffer)
+  ---
+  duration_ms: 0.949488
+  type: 'test'
+  ...
+# Subtest: A course picked from a search is added to that person's setup; none without a setup
+ok 162 - A course picked from a search is added to that person's setup; none without a setup
+  ---
+  duration_ms: 0.444426
+  type: 'test'
+  ...
+# Subtest: Stats: period and lifetime counts, re-posts counted once, courses listed
+ok 163 - Stats: period and lifetime counts, re-posts counted once, courses listed
+  ---
+  duration_ms: 1.218284
+  type: 'test'
+  ...
+# Subtest: W1 a member's card posts every golfer, in their own group, in one commit
+ok 164 - W1 a member's card posts every golfer, in their own group, in one commit
+  ---
+  duration_ms: 5.893172
+  type: 'test'
+  ...
+# Subtest: W2 the library's tee is used, not the phone's copy
+ok 165 - W2 the library's tee is used, not the phone's copy
+  ---
+  duration_ms: 1.283233
+  type: 'test'
+  ...
+# Subtest: W3 indexes come from the golfer records; picked-up holes count as net double bogey
+ok 166 - W3 indexes come from the golfer records; picked-up holes count as net double bogey
+  ---
+  duration_ms: 2.013053
+  type: 'test'
+  ...
+# Subtest: W4 windows, indexes, round counts and directory entries move with the rounds
+ok 167 - W4 windows, indexes, round counts and directory entries move with the rounds
+  ---
+  duration_ms: 0.949829
+  type: 'test'
+  ...
+# Subtest: W5 a new course goes into The Scorecard once; the same course and tee are reused
+ok 168 - W5 a new course goes into The Scorecard once; the same course and tee are reused
+  ---
+  duration_ms: 1.533047
+  type: 'test'
+  ...
+# Subtest: W6 an existing course without this tee gets the tee added
+ok 169 - W6 an existing course without this tee gets the tee added
+  ---
+  duration_ms: 0.910474
+  type: 'test'
+  ...
+# Subtest: W7 posting twice writes nothing twice
+ok 170 - W7 posting twice writes nothing twice
+  ---
+  duration_ms: 1.39029
+  type: 'test'
+  ...
+# Subtest: W8 a golfer changed by somebody else meanwhile: read again, post once
+ok 171 - W8 a golfer changed by somebody else meanwhile: read again, post once
+  ---
+  duration_ms: 1.366154
+  type: 'test'
+  ...
+# Subtest: W9 only the scorer can wake their card
+ok 172 - W9 only the scorer can wake their card
+  ---
+  duration_ms: 0.453222
+  type: 'test'
+  ...
+# Subtest: W10 cards that must not be posted are refused, with the reason, and nothing is written
+ok 173 - W10 cards that must not be posted are refused, with the reason, and nothing is written
+  ---
+  duration_ms: 3.709494
+  type: 'test'
+  ...
+# Subtest: W11 a game counts only for golfers of its group, and only on its day
+ok 174 - W11 a game counts only for golfers of its group, and only on its day
+  ---
+  duration_ms: 1.380194
+  type: 'test'
+  ...
+# Subtest: W12 the sweep posts a card whose wake-up never arrived, one per run
+ok 175 - W12 the sweep posts a card whose wake-up never arrived, one per run
+  ---
+  duration_ms: 1.826645
+  type: 'test'
+  ...
+# Subtest: W13 one card stays well inside the free plan's 50 requests
+ok 176 - W13 one card stays well inside the free plan's 50 requests
+  ---
+  duration_ms: 5.225792
+  type: 'test'
+  ...
+# Subtest: W14 a tee's numbers are checked
+ok 177 - W14 a tee's numbers are checked
+  ---
+  duration_ms: 0.502272
+  type: 'test'
+  ...
+# Subtest: L1 without an account: 10 searches a day each; members 100
+ok 178 - L1 without an account: 10 searches a day each; members 100
+  ---
+  duration_ms: 2.512675
+  type: 'test'
+  ...
+# Subtest: L2 all players without an account stop at 300 a day together
+ok 179 - L2 all players without an account stop at 300 a day together
+  ---
+  duration_ms: 0.251483
+  type: 'test'
+  ...
+# Subtest: L3 a course fetched once is saved for everybody and not counted again
+ok 180 - L3 a course fetched once is saved for everybody and not counted again
+  ---
+  duration_ms: 17.214602
+  type: 'test'
+  ...
+# Subtest: V1 a Firebase sign-in is checked properly
+ok 181 - V1 a Firebase sign-in is checked properly
+  ---
+  duration_ms: 27.047719
+  type: 'test'
+  ...
+# Subtest: R1 health, CORS for the app's site only, and nothing without a sign-in
+ok 182 - R1 health, CORS for the app's site only, and nothing without a sign-in
+  ---
+  duration_ms: 3.453915
+  type: 'test'
+  ...
+# Subtest: X1 a course entered by hand after a withdrawal is accepted as a new course, and shared in the course list
+ok 183 - X1 a course entered by hand after a withdrawal is accepted as a new course, and shared in the course list
+  ---
+  duration_ms: 1.327072
+  type: 'test'
+  ...
+# Subtest: X2 the withdrawn details are refused however they come: typed in by hand, or from the database
+ok 184 - X2 the withdrawn details are refused however they come: typed in by hand, or from the database
+  ---
+  duration_ms: 0.651106
+  type: 'test'
+  ...
+# Subtest: X3 corrected details from the golf course database are accepted after a withdrawal
+ok 185 - X3 corrected details from the golf course database are accepted after a withdrawal
+  ---
+  duration_ms: 0.841903
+  type: 'test'
+  ...
+# Subtest: X4 a hand-entered course that is itself withdrawn later is refused
+ok 186 - X4 a hand-entered course that is itself withdrawn later is refused
+  ---
+  duration_ms: 0.502355
+  type: 'test'
+  ...
+# Subtest: X5 looking a course up after a withdrawal asks the database again and marks withdrawn tees
+ok 187 - X5 looking a course up after a withdrawal asks the database again and marks withdrawn tees
+  ---
+  duration_ms: 1.084406
+  type: 'test'
+  ...
+# Subtest: P1 a table read by hole number: only those holes, totals checked, nothing invented
+ok 188 - P1 a table read by hole number: only those holes, totals checked, nothing invented
+  ---
+  duration_ms: 1.073852
+  type: 'test'
+  ...
+# Subtest: P2 numbers that do not add up to the card's totals, or repeat, are flagged
+ok 189 - P2 numbers that do not add up to the card's totals, or repeat, are flagged
+  ---
+  duration_ms: 0.81933
+  type: 'test'
+  ...
+# Subtest: P2b a picture goes to Cloudflare's AI once, counted; limits and failures are explained
+ok 190 - P2b a picture goes to Cloudflare's AI once, counted; limits and failures are explained
+  ---
+  duration_ms: 9.722058
+  type: 'test'
+  ...
+# Subtest: P3 all photos together stop at the day's total
+ok 191 - P3 all photos together stop at the day's total
+  ---
+  duration_ms: 0.182508
+  type: 'test'
+  ...
+# Subtest: Y1 a signed-in scorer's verified card replaces the database copy and hides duplicates
+ok 192 - Y1 a signed-in scorer's verified card replaces the database copy and hides duplicates
+  ---
+  duration_ms: 2.910999
+  type: 'test'
+  ...
+# Subtest: Y2 only the scorer's own stored readings count; no account, no verification
+ok 193 - Y2 only the scorer's own stored readings count; no account, no verification
+  ---
+  duration_ms: 1.45474
+  type: 'test'
+  ...
+# Subtest: Y3 a reading is stored with its scorer when the picture is read
+ok 194 - Y3 a reading is stored with its scorer when the picture is read
+  ---
+  duration_ms: 0.47604
+  type: 'test'
+  ...
+# Subtest: A1 what each picture really costs is added up, and pictures left are reported
+ok 195 - A1 what each picture really costs is added up, and pictures left are reported
+  ---
+  duration_ms: 1.652602
+  type: 'test'
+  ...
+# Subtest: A2 Cloudflare saying the allowance is used up stops further pictures for the day
+ok 196 - A2 Cloudflare saying the allowance is used up stops further pictures for the day
+  ---
+  duration_ms: 0.396208
+  type: 'test'
+  ...
+# Subtest: A3 without a reported cost, the tokens are priced instead
+ok 197 - A3 without a reported cost, the tokens are priced instead
+  ---
+  duration_ms: 0.531451
+  type: 'test'
+  ...
+# Subtest: W30 a golfer who joined late is posted with the missed holes at net par, noted on the round; under 14 holes is refused (5 Nov 2026)
+ok 198 - W30 a golfer who joined late is posted with the missed holes at net par, noted on the round; under 14 holes is refused (5 Nov 2026)
+  ---
+  duration_ms: 1.541838
+  type: 'test'
+  ...
+# Subtest: W31 the course search key comes from secretKeys/golfCourseApi (Scorecard step 31); the server secret is only the fallback
+ok 199 - W31 the course search key comes from secretKeys/golfCourseApi (Scorecard step 31); the server secret is only the fallback
+  ---
+  duration_ms: 0.318906
+  type: 'test'
+  ...
+1..199
+# tests 199
+# suites 0
+# pass 199
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 876.778661
