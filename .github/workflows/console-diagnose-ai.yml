@@ -53,3 +53,5 @@ jobs:
             | jq -c '{ai: .data.viewer.accounts[0].ai, workerRows: (.data.viewer.accounts[0].w|length), errors: .errors}'
           echo "--- How many Cloudflare accounts this key sees"
           curl -fsS -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts | jq '.result|length'
+          echo "--- The fixed helper's AI question, exactly as now asked on its own"
+          ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}' | jq -c '.data.viewer.accounts[0].ai, .errors'
