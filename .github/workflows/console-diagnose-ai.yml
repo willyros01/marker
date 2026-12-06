@@ -55,3 +55,5 @@ jobs:
           curl -fsS -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts | jq '.result|length'
           echo "--- The fixed helper's AI question, exactly as now asked on its own"
           ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}' | jq -c '.data.viewer.accounts[0].ai, .errors'
+          echo "--- The helper's AI question with 100 rows (the second fix)"
+          ask 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){ai: aiInferenceAdaptiveGroups(limit:100,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}' | jq -c '.data.viewer.accounts[0].ai, .errors'
