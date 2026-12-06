@@ -196,14 +196,17 @@ function cfApi({ fail = false } = {}) {
   const fetchFn = async (url, init) => {
     asked.push(JSON.parse(init.body));
     if (fail) return new Response(JSON.stringify({ errors: [{ message: "denied" }] }), { status: 403 });
-    return new Response(JSON.stringify({ data: { viewer: { accounts: [{
-      w: [
+    /* Like the real Cloudflare (6 Dec 2026): each part is answered only when asked, and the
+       AI part comes back empty, with no error, when both parts are asked in one question. */
+    const q = JSON.parse(init.body).query, wantW = /workersInvocationsAdaptive/.test(q), wantAI = /aiInferenceAdaptiveGroups/.test(q);
+    const acc = {};
+    if (wantW) acc.w = [
         { dimensions: { scriptName: "marker", date: "2026-12-04" }, sum: { requests: 1940, errors: 1 }, quantiles: { cpuTimeP50: 4675 } },
         { dimensions: { scriptName: "wire-doorway", date: "2026-12-04" }, sum: { requests: 300, errors: 0 }, quantiles: { cpuTimeP50: 1112 } },
         { dimensions: { scriptName: "marker", date: "2026-12-03" }, sum: { requests: 2200, errors: 0 }, quantiles: { cpuTimeP50: 5000 } },
-      ],
-      ai: [{ count: 3, sum: { totalNeurons: 1761.4 }, dimensions: { date: "2026-12-04" } }, { count: 8, sum: { totalNeurons: 4699.1 }, dimensions: { date: "2026-12-01" } }],
-    }] } } }), { status: 200 });
+      ];
+    if (wantAI) acc.ai = wantW ? [] : [{ count: 3, sum: { totalNeurons: 1761.4 }, dimensions: { date: "2026-12-04" } }, { count: 8, sum: { totalNeurons: 4699.1 }, dimensions: { date: "2026-12-01" } }];
+    return new Response(JSON.stringify({ data: { viewer: { accounts: [acc] } } }), { status: 200 });
   };
   return { fetchFn, asked };
 }
@@ -213,6 +216,7 @@ test("Cloudflare: today per helper, the month day by day, Cloudflare's own (UTC)
   const r = await c.cloudflare(CF_ENV, { now: Date.parse("2026-12-04T13:00:00Z"), fetchFn: g.fetchFn });
   assert.equal(g.asked[0].variables.d, "2026-12-01");
   assert.equal(g.asked[0].variables.a, "acc1");
+  assert.equal(g.asked.length, 2, "requests and AI use are asked as two separate questions");
   assert.deepEqual(r.today, { requests: 2240, errors: 1, neurons: 1761, scans: 3 });
   assert.deepEqual(r.helpers, [{ name: "The Marker", requests: 1940, errors: 1, cpuMs: 4.7 }, { name: "Wire", requests: 300, errors: 0, cpuMs: 1.1 }]);
   assert.deepEqual(r.days.map((d) => d.day), ["2026-12-04", "2026-12-03", "2026-12-01"]);

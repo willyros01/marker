@@ -380,15 +380,22 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
   if (!env.CF_STATS_TOKEN || !env.CF_ACCOUNT) { const e = new Error("no Cloudflare key"); e.code = "NO_CF_ACCESS"; throw e; }
   const today = new Date(now).toISOString().slice(0, 10);
   const monthStart = today.slice(0, 8) + "01";
-  const query = `query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){
-    w: workersInvocationsAdaptive(limit:2000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50}dimensions{scriptName date}}
-    ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}}}}`;
-  const res = await fetchFn("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
-    headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ query, variables: { a: env.CF_ACCOUNT, d: monthStart } }) });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok || body.errors) { const e = new Error(`Cloudflare answered ${res.status}`); e.code = "CF_REFUSED"; throw e; }
-  const acc = (((body.data || {}).viewer || {}).accounts || [])[0] || {};
+  /* Asked as two separate questions (6 Dec 2026): asked together in one question,
+     Cloudflare returned the AI part empty with no error, so the Console showed 0 neurons. */
+  const ask = async (part) => {
+    const res = await fetchFn("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
+      headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ query: `query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){${part}}}}`,
+        variables: { a: env.CF_ACCOUNT, d: monthStart } }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.errors) { const e = new Error(`Cloudflare answered ${res.status}`); e.code = "CF_REFUSED"; throw e; }
+    return (((body.data || {}).viewer || {}).accounts || [])[0] || {};
+  };
+  const [wPart, aiPart] = await Promise.all([
+    ask("w: workersInvocationsAdaptive(limit:2000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50}dimensions{scriptName date}}"),
+    ask("ai: aiInferenceAdaptiveGroups(limit:2000,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}"),
+  ]);
+  const acc = { w: wPart.w, ai: aiPart.ai };
   const days = {};
   const day = (d) => (days[d] = days[d] || { day: d, requests: 0, errors: 0, neurons: 0, scans: 0 });
   const helpers = {};
