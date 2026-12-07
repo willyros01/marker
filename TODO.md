@@ -14,8 +14,12 @@ Today's limits (worker/src/search.js):
   neurons (AI_BUDGET) and keeps room for one costly scan (900). One real scan cost 581.
 - The count starts again at 7 pm Toronto time (8 pm in summer; Cloudflare's day is UTC).
 
-What the app shows now (app.js, around line 290): "About N pictures left today", and a
-"No more pictures can be read today" banner when none are left. There is no general warning.
+What the app shows now (app.js, around line 290): "About N pictures left today" in small grey
+text just above the "Take a photo" button (Willy did not notice it), and a "No more pictures
+can be read today" banner when none are left. There is no general warning.
+- Show the warning in normal-size text, not small grey, so it is noticed.
+- Fix while there: the "no more" banner says the allowance renews at 8 pm; that is only true
+  in summer. In winter it is 7 pm. Let the helper send the time (or the whole text).
 
 Plan:
 - Helper: the scan-status answer (scanStatus) also carries a `note`, the warning wording,
