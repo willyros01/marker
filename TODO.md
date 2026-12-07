@@ -23,6 +23,5 @@ Plan:
   no app build. Same idea as the Console's app launcher list.
 - App (one-time change, needs an App Store release): show the `note` above the scan button
   when it is not empty. If the helper sends none, nothing extra is shown.
-- Suggested first wording: "Card reading is shared by everyone and limited each day.
-  You can read up to 8 cards a day; it starts again at 7 pm."
+- First wording (Willy, 6 Dec 2026: brief): "Daily limit: 8 cards when signed in, 2 as a guest."
 - Tests: simulator test of the scan section with a note, with no note, and with none left.
