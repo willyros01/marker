@@ -382,18 +382,23 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
   const monthStart = today.slice(0, 8) + "01";
   /* 6 Dec 2026: Cloudflare returns the AI part EMPTY, with no error, when it is asked for up to
      2000 rows (the Console showed 0 neurons). A month has at most 31 days, so 100 rows is plenty. */
-  const ask = async (part) => {
+  const ask = async (part, from = monthStart) => {
     const res = await fetchFn("https://api.cloudflare.com/client/v4/graphql", { method: "POST",
       headers: { Authorization: `Bearer ${env.CF_STATS_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({ query: `query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){${part}}}}`,
-        variables: { a: env.CF_ACCOUNT, d: monthStart } }) });
+        variables: { a: env.CF_ACCOUNT, d: from } }) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body.errors) { const e = new Error(`Cloudflare answered ${res.status}`); e.code = "CF_REFUSED"; throw e; }
     return (((body.data || {}).viewer || {}).accounts || [])[0] || {};
   };
-  const [wPart, aiPart] = await Promise.all([
+  const relayFrom = new Date(Date.parse(today + "T00:00:00Z") - (RELAY.windowDays - 1) * 86400000).toISOString().slice(0, 10);
+  const [wPart, aiPart, relay] = await Promise.all([
     ask("w: workersInvocationsAdaptive(limit:2000,filter:{date_geq:$d}){sum{requests errors}quantiles{cpuTimeP50}dimensions{scriptName date}}"),
     ask("ai: aiInferenceAdaptiveGroups(limit:100,filter:{date_geq:$d}){count sum{totalNeurons}dimensions{date}}"),
+    /* FIDUNIO's call relay (27 Dec 2026). Its own question: if only this part fails, the rest still shows. */
+    ask("r: callsTurnUsageAdaptiveGroups(limit:100,filter:{date_geq:$d}){sum{egressBytes ingressBytes}dimensions{date}}", relayFrom)
+      .then((part) => relayFigures(part.r, { today, from: relayFrom }))
+      .catch(() => ({ problem: "Cloudflare did not give the call relay figures just now." })),
   ]);
   const acc = { w: wPart.w, ai: aiPart.ai };
   const days = {};
@@ -423,7 +428,25 @@ export async function cloudflare(env, { now = Date.now(), fetchFn = (...a) => fe
     helpers: Object.values(helpers).sort((x, y) => y.requests - x.requests),
     days: list,
     month: { requests: total("requests"), errors: total("errors"), neurons: total("neurons"), scans: total("scans") },
+    relay,
   };
+}
+
+/* FIDUNIO's call relay on Cloudflare: free up to 1,000 GB a month. FIDUNIO's own server stops handing out
+   relay passes before its worst-case count reaches 900 GB in any 31 days (Willy, 27 Dec 2026).
+   Shown here: Cloudflare's own real figures, sent + received, for the last 31 days and this month (UTC). */
+export const RELAY = { freeBytes: 1e12, stopBytes: 900e9, windowDays: 31 };
+export function relayFigures(rows, { today, from }) {
+  const byDay = {};
+  for (const r of rows || []) {
+    const d = (byDay[r.dimensions.date] = byDay[r.dimensions.date] || { day: r.dimensions.date, sent: 0, received: 0 });
+    d.sent += Number(r.sum.egressBytes) || 0; d.received += Number(r.sum.ingressBytes) || 0;
+  }
+  const days = Object.values(byDay).sort((x, y) => (x.day < y.day ? 1 : -1)).map((d) => ({ ...d, bytes: d.sent + d.received }));
+  const sum = (list) => list.reduce((n, d) => n + d.bytes, 0);
+  const monthStart = today.slice(0, 8) + "01";
+  return { from, today, days, bytes31: sum(days), bytesMonth: sum(days.filter((d) => d.day >= monthStart)),
+    bytesToday: sum(days.filter((d) => d.day === today)), freeBytes: RELAY.freeBytes, stopBytes: RELAY.stopBytes };
 }
 
 /* ---------- App launcher (Willy, 4-5 Dec 2026) ----------

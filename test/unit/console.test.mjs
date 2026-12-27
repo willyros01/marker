@@ -191,7 +191,7 @@ test("App Store: per app the last 30 days, 7/30/365-day totals and countries; ap
 
 /* ---------- Cloudflare statistics (4 Dec 2026) ---------- */
 const CF_ENV = { CF_STATS_TOKEN: "cf-secret-token-123", CF_ACCOUNT: "acc1" };
-function cfApi({ fail = false } = {}) {
+function cfApi({ fail = false, relayFail = false } = {}) {
   const asked = [];
   const fetchFn = async (url, init) => {
     asked.push(JSON.parse(init.body));
@@ -205,6 +205,9 @@ function cfApi({ fail = false } = {}) {
         { dimensions: { scriptName: "wire-doorway", date: "2026-12-04" }, sum: { requests: 300, errors: 0 }, quantiles: { cpuTimeP50: 1112 } },
         { dimensions: { scriptName: "marker", date: "2026-12-03" }, sum: { requests: 2200, errors: 0 }, quantiles: { cpuTimeP50: 5000 } },
       ];
+    if (/callsTurnUsageAdaptiveGroups/.test(q)) { if (relayFail) return new Response(JSON.stringify({ errors: [{ message: "no access" }] }), { status: 200 });
+      acc.r = [{ dimensions: { date: "2026-12-04" }, sum: { egressBytes: 3e8, ingressBytes: 1e8 } }, { dimensions: { date: "2026-11-20" }, sum: { egressBytes: 5e8, ingressBytes: 1e8 } },
+        { dimensions: { date: "2026-12-04" }, sum: { egressBytes: 1e8, ingressBytes: 0 } }]; }
     if (wantAI) acc.ai = /aiInferenceAdaptiveGroups\(limit:2000/.test(q) ? [] : [{ count: 3, sum: { totalNeurons: 1761.4 }, dimensions: { date: "2026-12-04" } }, { count: 8, sum: { totalNeurons: 4699.1 }, dimensions: { date: "2026-12-01" } }];
     return new Response(JSON.stringify({ data: { viewer: { accounts: [acc] } } }), { status: 200 });
   };
@@ -216,13 +219,31 @@ test("Cloudflare: today per helper, the month day by day, Cloudflare's own (UTC)
   const r = await c.cloudflare(CF_ENV, { now: Date.parse("2026-12-04T13:00:00Z"), fetchFn: g.fetchFn });
   assert.equal(g.asked[0].variables.d, "2026-12-01");
   assert.equal(g.asked[0].variables.a, "acc1");
-  assert.equal(g.asked.length, 2, "requests and AI use are asked as two separate questions");
+  assert.equal(g.asked.length, 3, "requests, AI use and the call relay are asked as separate questions");
   assert.deepEqual(r.today, { requests: 2240, errors: 1, neurons: 1761, scans: 3 });
   assert.deepEqual(r.helpers, [{ name: "The Marker", requests: 1940, errors: 1, cpuMs: 4.7 }, { name: "Wire", requests: 300, errors: 0, cpuMs: 1.1 }]);
   assert.deepEqual(r.days.map((d) => d.day), ["2026-12-04", "2026-12-03", "2026-12-01"]);
   assert.deepEqual(r.month, { requests: 4440, errors: 1, neurons: 6460, scans: 11 });
   assert.equal(r.resetsAt, "2026-12-05T00:00:00.000Z");
   assert.deepEqual(r.limits, { requests: 100000, neurons: 10000 });
+});
+
+test("Cloudflare: FIDUNIO call relay, Cloudflare's real figures for 31 days and this month, against 1,000 GB free and the 900 GB stop", async () => {
+  const g = cfApi();
+  const r = await c.cloudflare(CF_ENV, { now: Date.parse("2026-12-04T13:00:00Z"), fetchFn: g.fetchFn });
+  assert.equal(g.asked[2].variables.d, "2026-11-04", "31 days: Nov 4 to Dec 4");
+  assert.deepEqual(r.relay.days, [{ day: "2026-12-04", sent: 4e8, received: 1e8, bytes: 5e8 }, { day: "2026-11-20", sent: 5e8, received: 1e8, bytes: 6e8 }]);
+  assert.equal(r.relay.bytes31, 11e8);
+  assert.equal(r.relay.bytesMonth, 5e8, "this month: December only");
+  assert.equal(r.relay.bytesToday, 5e8);
+  assert.equal(r.relay.freeBytes, 1e12);
+  assert.equal(r.relay.stopBytes, 900e9);
+});
+
+test("Cloudflare: if only the relay figures fail, the rest still shows and the card says so", async () => {
+  const r = await c.cloudflare(CF_ENV, { now: Date.parse("2026-12-04T13:00:00Z"), fetchFn: cfApi({ relayFail: true }).fetchFn });
+  assert.deepEqual(r.today, { requests: 2240, errors: 1, neurons: 1761, scans: 3 });
+  assert.match(r.relay.problem, /call relay/);
 });
 
 test("Cloudflare: no key, or a refusal, is a plain error; the key never appears in any answer", async () => {
