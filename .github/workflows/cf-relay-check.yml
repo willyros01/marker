@@ -1,0 +1,31 @@
+name: Cloudflare — read-only check of the FIDUNIO call relay figures
+
+# Willy, 27 Dec 2026: before the Console shows the relay's use, check that the helper's
+# Cloudflare key may read it and how Cloudflare gives it. Prints only dates and byte totals.
+# Changes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the relay figures (last 31 days)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')
+          [ -n "$id" ] || { echo "::error::The Cloudflare key sees no account."; exit 1; }
+          from=$(date -u -d '30 days ago' +%F); to=$(date -u +%F)
+          q='query($a:String!,$f:Date!,$t:Date!){viewer{accounts(filter:{accountTag:$a}){r:callsTurnUsageAdaptiveGroups(limit:100,filter:{date_geq:$f,date_leq:$t}){sum{egressBytes ingressBytes}dimensions{date}}}}}'
+          body=$(jq -nc --arg q "$q" --arg a "$id" --arg f "$from" --arg t "$to" '{query:$q,variables:{a:$a,f:$f,t:$t}}')
+          out=$(curl -sS -X POST https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "$body")
+          echo "Cloudflare's errors (null = none):"; echo "$out" | jq -c '.errors'
+          echo "Days with relay use, from $from to $to:"; echo "$out" | jq -c '.data.viewer.accounts[0].r // [] | map({day:.dimensions.date,sent:.sum.egressBytes,received:.sum.ingressBytes})'
+          echo "$out" | jq -e '.errors == null' >/dev/null || { echo "::error title=Relay figures not readable::$(echo "$out" | jq -r '.errors[0].message')"; exit 1; }
+          echo "PASS: the helper's Cloudflare key can read the call relay figures."
