@@ -135,6 +135,29 @@ if [ "$MODE" = test ]; then
     xcrun simctl shutdown "$SIM" 2>/dev/null || true; xcrun simctl erase "$SIM" 2>/dev/null || true
     start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start, even after a reset"; exit 1; }
   fi
+  # Warm-up (27 Dec 2026): on a freshly started simulator the FIRST app launch can take longer than the
+  # test program waits ("Timed out while launching application"). Install and open the app once here,
+  # so the tests start on a simulator that has already opened it. Up to 3 minutes, a line each 30 seconds.
+  warm_up() {   # $1 = simulator id
+    local appdir="$TMP/dd-$kind/Build/Products/Debug-iphonesimulator/Console.app" t=0
+    xcrun simctl install "$1" "$appdir" || return 1
+    ( xcrun simctl launch "$1" io.github.willyros01.console -uitest-mock -uitest-reset > /dev/null 2>&1 ) &
+    local lp=$!
+    while kill -0 "$lp" 2>/dev/null; do
+      sleep 5; t=$((t + 5))
+      [ $((t % 30)) = 0 ] && echo "  $(TZ=America/Toronto date +%-I:%M) — still opening the app once before the tests"
+      if [ "$t" -ge 180 ]; then kill "$lp" 2>/dev/null || true; return 1; fi
+    done
+    wait "$lp" || return 1
+    sleep 5; xcrun simctl terminate "$1" io.github.willyros01.console 2>/dev/null || true
+    echo "  The app opened once on the $kind simulator (warm-up done)."
+  }
+  if ! warm_up "$SIM"; then
+    echo "  The app did not open on the first try: resetting the $kind simulator and trying once more."
+    xcrun simctl shutdown "$SIM" 2>/dev/null || true; xcrun simctl erase "$SIM" 2>/dev/null || true
+    start_sim "$SIM" || { echo "RESULT: the $kind simulator did not start after the reset"; exit 1; }
+    warm_up "$SIM" || { echo "RESULT: the app would not open on the $kind simulator, even after a reset"; exit 1; }
+  fi
   LOG="$TMP/test-$kind.log"
   rc=0; run_tests "$kind" "$SIM" "$LOG" || rc=$?
   if [ "$rc" = 2 ]; then
