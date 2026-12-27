@@ -79,6 +79,8 @@ if [ "$MODE" = test ]; then
     # Every 10 seconds: has the test log moved? A running test writes to it all the time, so
     # 10 minutes with no movement (before or during the tests) means it is frozen (Willy, 4 Dec 2026).
     local pid=$! still=0 size=0 now=0 shown=0 n tick=0 line
+    # How many tests there are, counted from the test file (it was fixed at 9 and read "11 of 9", 27 Dec 2026)
+    local total; total=$(grep -cE 'func test[0-9]+_' "$SRC/ConsoleUITests/ConsoleUITests.swift" 2>/dev/null || echo "?")
     while kill -0 "$pid" 2>/dev/null; do
       sleep 10; tick=$((tick + 10))
       # Show each finished test on the run page as it happens, in plain words (Willy, 4 Dec 2026)
@@ -86,11 +88,11 @@ if [ "$MODE" = test ]; then
       if [ "$n" -gt "$shown" ]; then
         grep -E "Test Case '-\[.*\]' (passed|failed)" "$3" | sed -n "$((shown + 1)),${n}p" | while IFS= read -r line; do
           t=$(printf '%s' "$line" | sed -E "s/.*test([0-9]+)_([A-Za-z]+).*' (passed|failed).*/\1 \2 \3/")
-          printf '  %s test %s of 9: %s\n' "$([ "${t##* }" = passed ] && echo PASS || echo FAIL)" "${t%% *}" "$(printf '%s' "$t" | cut -d' ' -f2 | sed -E 's/([A-Z])/ \1/g' | sed 's/^ //')"
+          printf '  %s test %s of %s: %s\n' "$([ "${t##* }" = passed ] && echo PASS || echo FAIL)" "${t%% *}" "$total" "$(printf '%s' "$t" | cut -d' ' -f2 | sed -E 's/([A-Z])/ \1/g' | sed 's/^ //')"
         done
         shown=$n
       elif [ $((tick % 60)) = 0 ]; then
-        echo "  $(TZ=America/Toronto date +%-I:%M) — $1 tests running, $n of 9 done"
+        echo "  $(TZ=America/Toronto date +%-I:%M) — $1 tests running, $n of $total done"
       fi
       now=$(wc -c < "$3" 2>/dev/null || echo 0)
       if [ "$now" = "$size" ]; then still=$((still + 10)); else still=0; size=$now; fi
